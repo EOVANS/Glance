@@ -205,14 +205,19 @@ private fun SwipeDeck(screen: Screen, prefs: Preferences, now: LocalDateTime,
     val density = LocalDensity.current
     val lockSlop = with(density) { 2.dp.toPx() }
     val commitSlop = with(density) { 42.dp.toPx() }
+    val pillCommitSlop = with(density) { 10.dp.toPx() }
     var raw by remember(screen) { mutableStateOf(Offset.Zero) }
     var locked by remember(screen) { mutableStateOf(false) }
+    var pillDrag by remember(screen) { mutableStateOf(false) }
+    var pillDragging by remember(screen) { mutableStateOf(false) }
+    val pillScale by animateFloatAsState(if (pillDragging) 1.14f else 1f,
+        spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium), label = "指示条缩放")
     fun neighbor(positive: Boolean): Screen? = swipeNeighbor(screen, horizontal, positive, prefs.faces)
     val latestSelect by rememberUpdatedState(onSelect)
     fun settle(cancelled: Boolean) {
         if (settling || progress == 0f) return
         val next = neighbor(progress > 0)
-        val commit = !cancelled && raw.getDistance() >= commitSlop
+        val commit = !cancelled && raw.getDistance() >= if (pillDrag) pillCommitSlop else commitSlop
         val target = when {
             !commit || next == null -> 0f
             progress > 0 -> 1f
@@ -237,6 +242,7 @@ private fun SwipeDeck(screen: Screen, prefs: Preferences, now: LocalDateTime,
                 locked = true
             }
             if (locked) {
+                // 卡片与手指 1:1 跟随（在底部指示条上滑动时同样生效）
                 val p = if (horizontal) raw.x / width else raw.y / height
                 progress = if (neighbor(p > 0) == null) p.coerceIn(-.09f, .09f) else p.coerceIn(-1f, 1f)
             }
@@ -244,8 +250,13 @@ private fun SwipeDeck(screen: Screen, prefs: Preferences, now: LocalDateTime,
     }
     Box(Modifier.fillMaxSize().pointerInput(screen) { detectTapGestures(onLongPress = { openEditor(screen.page) }) }
         .pointerInput(screen) {
-            detectDragGestures(onDragStart = { raw = Offset.Zero; locked = false },
-                onDragEnd = { settle(false) }, onDragCancel = { settle(true) }) { change, drag ->
+            detectDragGestures(onDragStart = { start ->
+                raw = Offset.Zero
+                locked = false
+                pillDrag = start.y > size.height - 56.dp.toPx() && abs(start.x - size.width / 2f) < 110.dp.toPx()
+                pillDragging = pillDrag
+            }, onDragEnd = { settle(false); pillDragging = false },
+                onDragCancel = { settle(true); pillDragging = false }) { change, drag ->
                 drag(change, drag, size.width.toFloat(), size.height.toFloat())
             }
         }) {
@@ -270,15 +281,17 @@ private fun SwipeDeck(screen: Screen, prefs: Preferences, now: LocalDateTime,
         card(screen, progress)
         if (progress != 0f) neighbor(progress > 0)?.let { card(it, progress + if (progress > 0) -1f else 1f) }
         androidx.compose.animation.AnimatedVisibility(onHome,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp), enter = fadeIn(), exit = fadeOut()) {
-            // 常驻的样式指示条：向系统申请手势排除，靠近底部边缘也能左右滑动切换样式
-            Row(Modifier.systemGestureExclusion().clip(CircleShape).background(Color.Black.copy(.32f))
-                .padding(horizontal = 14.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 20.dp), enter = fadeIn(), exit = fadeOut()) {
+            // 常驻的样式指示条：位于系统底部手势栏之上，左右滑动即可切换样式；拖动时轻微放大作为反馈
+            Row(Modifier.systemGestureExclusion()
+                .graphicsLayer { scaleX = pillScale; scaleY = pillScale }
+                .clip(CircleShape).background(Color.Black.copy(if (pillDragging) .46f else .32f))
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 val faces = prefs.faces
                 repeat(faces.size + 1) { i ->
                     val current = if (screen.page == Page.Album) i == faces.size else i == faces.indexOf(screen.face)
-                    Spacer(Modifier.size(6.dp).background(Color.White.copy(if (current) 1f else .35f), CircleShape))
+                    Spacer(Modifier.size(5.dp).background(Color.White.copy(if (current) 1f else .35f), CircleShape))
                 }
             }
         }
