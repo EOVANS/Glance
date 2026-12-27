@@ -29,11 +29,22 @@ internal enum class Panel {
     }
 }
 
-internal enum class Face(val left: Panel? = null, val right: Panel? = null) {
+internal enum class Face(val left: Panel? = null, val right: Panel? = null, val motion: Scheme? = null) {
     Digital, Music(Panel.Dial, Panel.Music),
     Profile(Panel.Date, Panel.Avatar), Agenda(Panel.Tile, Panel.Agenda),
     Poster, Dial, Transit(Panel.Sign, Panel.Arrow),
-    Calendar(Panel.Date, Panel.Month), Ocean, Night;
+    Calendar(Panel.Date, Panel.Month), Ocean, Night,
+    Brush(motion = Scheme(Color(0xFFFAFAFA), Color.White, Color.White)),
+    Aurora(motion = Scheme(Color(0xFF293D19), Color.White, Color.White)),
+    Ribbon(motion = Scheme(Color(0xFFE9E5DF), Color(0xFF827E79), Color(0xFF827E79))),
+    Lava(motion = Scheme(Color(0xFFFF407E), Color.Black, Color.White)),
+    Halftone(motion = Scheme(Color.Black, Color.White, Color(0xFFBFBFBF))),
+    Reel(motion = Scheme(Color(0xFF14126E), Color.White, Color(0xFFC0BFE9))),
+    Dusk(motion = Scheme(Color(0xFF183C62), Color.White, Color.White)),
+    Prism(motion = Scheme(Color(0xFF406CD4), Color.White, Color.White));
+
+    // Only new faces have a native motion palette. Keep all existing saved indices intact.
+    val palettes: List<Scheme> get() = if (motion == null) schemes else listOf(motion) + schemes
     val title: String get() = when (this) {
         Digital -> tr("数字时钟", "Digital Clock", "デジタル時計")
         Music -> tr("指针个性", "Analog Style", "アナログ個性")
@@ -45,13 +56,22 @@ internal enum class Face(val left: Panel? = null, val right: Panel? = null) {
         Calendar -> tr("双栏月历", "Dual Calendar", "2列カレンダー")
         Ocean -> tr("深海蓝", "Deep Ocean", "ディープブルー")
         Night -> tr("暗夜红", "Night Red", "ナイトレッド")
+        Brush -> tr("流彩笔触", "Brushstrokes", "色の筆跡")
+        Aurora -> tr("霞光", "Afterglow", "夕映え")
+        Ribbon -> tr("彩虹飘带", "Ribbon", "虹のリボン")
+        Lava -> tr("霓虹流体", "Liquid Neon", "リキッドネオン")
+        Halftone -> tr("点阵光影", "Halftone", "光のドット")
+        Reel -> tr("光晕翻分", "Minute Reel", "分のリール")
+        Dusk -> tr("暮色寄语", "Dusk", "夕暮れの言葉")
+        Prism -> tr("棱镜表盘", "Prism Dial", "プリズム時計")
     }
 }
 
 internal enum class Letter(val family: String, val style: Int, val weight: Int, val fallback: String = "sans-serif") {
     Bold("sans-serif-black", 0, 900), Serif("serif", 1, 700, "serif"),
     Narrow("sans-serif-condensed", 1, 600), Mono("monospace", 1, 700),
-    Light("sans-serif-light", 0, 300), Segment("sans-serif", 1, 700);
+    Light("sans-serif-light", 0, 300), Segment("sans-serif", 1, 700),
+    Sans("sans-serif-medium", 0, 550);
     val title: String get() = when (this) {
         Bold -> tr("粗黑", "Black", "極太")
         Serif -> tr("衬线", "Serif", "セリフ")
@@ -59,6 +79,7 @@ internal enum class Letter(val family: String, val style: Int, val weight: Int, 
         Mono -> tr("等宽", "Mono", "等幅")
         Light -> tr("细体", "Light", "細字")
         Segment -> tr("数码", "Segment", "デジタル")
+        Sans -> tr("无衬线", "Sans", "ゴシック")
     }
     @Composable
     fun resolve(): Typeface {
@@ -109,7 +130,13 @@ internal val schemes = listOf(
 )
 
 internal data class Style(
-    val face: Face, val font: Letter = Letter.Bold,
+    val face: Face, val font: Letter = when (face) {
+        Face.Aurora -> Letter.Light
+        Face.Ribbon -> Letter.Mono
+        Face.Lava -> Letter.Narrow
+        Face.Brush, Face.Halftone, Face.Dusk, Face.Reel -> Letter.Sans
+        else -> Letter.Bold
+    },
     val palette: Int = when (face) {
         Face.Digital -> 0
         Face.Poster -> 2
@@ -117,17 +144,19 @@ internal data class Style(
         Face.Calendar -> 4
         Face.Ocean -> 5
         Face.Night -> 6
-        else -> 1
+        else -> if (face.motion != null) 0 else 1
     },
     val left: Panel? = face.left, val right: Panel? = face.right,
-    val date: Boolean = true, val battery: Boolean = true, val seconds: Boolean = face == Face.Dial || face == Face.Music,
-    val twelve: Boolean = face == Face.Transit,
+    val date: Boolean = face != Face.Lava && face != Face.Prism,
+    val battery: Boolean = true, val seconds: Boolean = face == Face.Dial || face == Face.Music,
+    val twelve: Boolean = face == Face.Transit || face.motion != null,
+    val animateBackground: Boolean = true, val englishDate: Boolean = true,
     val name: String = "我", val photo: String = "", val memo: String = "",
     val greeting: String = "Welcome\n& Brooklyn", val codes: String = "7 7 7", val symbol: Int = 1,
     val customBg: Int? = null, val customInk: Int? = null, val customAccent: Int? = null
 ) : Serializable {
     val colors: Scheme get() {
-        val original = schemes[palette]
+        val original = face.palettes[palette]
         return Scheme(customBg?.let { Color(it) } ?: original.bg, customInk?.let { Color(it) } ?: original.fg,
             customAccent?.let { Color(it) } ?: original.accent)
     }
@@ -232,7 +261,8 @@ internal class Preferences(private val store: SharedPreferences) {
             fun flag(key: String, value: Boolean) = store.getBoolean(p + key, value)
             fun rgb(key: String) = if (store.contains(p + key)) store.getInt(p + key, 0) else null
             styles[f] = s.copy(
-                font = choice(p + "font", s.font), palette = store.getInt(p + "palette", s.palette).coerceIn(schemes.indices),
+                font = choice(p + "font", s.font), palette = store.getInt(p + "palette", s.palette).coerceIn(f.palettes.indices),
+                animateBackground = flag("animateBackground", true), englishDate = flag("englishDate", true),
                 left = f.left?.let { choice(p + "left", it) }, right = f.right?.let { choice(p + "right", it) },
                 date = flag("date", s.date), battery = flag("power", s.battery), seconds = flag("seconds", s.seconds),
                 twelve = flag("twelve", s.twelve), name = str("name", s.name), photo = str("photo", ""),
@@ -272,6 +302,10 @@ internal class Preferences(private val store: SharedPreferences) {
             putBoolean(p+"power", s.battery)
             putBoolean(p+"seconds", s.seconds)
             putBoolean(p+"twelve", s.twelve)
+            if (s.face.motion != null) {
+                putBoolean(p+"animateBackground", s.animateBackground)
+                putBoolean(p+"englishDate", s.englishDate)
+            }
             putString(p+"name", s.name)
             putString(p+"photo", s.photo)
             putString(p+"memo", s.memo)

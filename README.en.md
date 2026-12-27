@@ -5,7 +5,7 @@
 <h1 align="center">Glance</h1>
 
 <p align="center">
-  <b>v1.1 Release</b> · A minimal Android standby clock · Jetpack Compose
+  <b><a href="https://github.com/EOVANS/Glance/releases/tag/v1.2">v1.2</a></b> · A minimal Android standby clock · Jetpack Compose
 </p>
 
 <p align="center">
@@ -18,7 +18,9 @@
 
 ## Overview
 
-Glance is an Android standby clock: open it and a full-screen clock face appears, in landscape or portrait. It speaks Simplified Chinese, English and Japanese (following the system language, or set per app in system settings). The default build uses [COUI-Kit](https://github.com/ItosEO/COUI-Kit) (Android 12 / API 31+); the `-PlegacyUi` build supports Android 8.0 (API 26+). The package name stays `dev.standplay.preview`, so it upgrades over older versions and keeps your data and preferences.
+Glance is an Android standby clock: open it and a full-screen clock face appears, in landscape or portrait. It speaks Simplified Chinese, English and Japanese (following the system language, or set per app in system settings). The default build uses [COUI-Kit](https://github.com/ItosEO/COUI-Kit) (Android 12 / API 31+); the `-PlegacyUi` build supports Android 8.0 (API 26+).
+
+**Installation**  Starting with v1.2, GitHub releases use a dedicated signing certificate. The package name remains `dev.standplay.preview`. Only builds signed with the same key can update in place. If you have a debug-signed build, save any local data you need before uninstalling. Uninstalling clears private app data.
 
 ## Quick start
 
@@ -26,6 +28,7 @@ Glance is an Android standby clock: open it and a full-screen clock face appears
 | --- | --- |
 | First launch | Shows a guided tour of gestures and key features; skip or tap "Get started" to enter the clock |
 | Swipe left / right on home | Cycle through clock faces and the album; remembers your choice |
+| Drag the bottom page indicator | Slide across the dots to preview multiple pages in one gesture. Lift to snap to the nearest page or tap a dot to jump there. The last dot opens the album. |
 | Swipe up on home | Open weather; swipe down to return |
 | Swipe down on home | Open music playback; swipe up to return |
 | Long-press a clock face | Open the style picker: swipe to browse, tap to use, gear for settings, swipe up to delete the current style |
@@ -34,13 +37,17 @@ Glance is an Android standby clock: open it and a full-screen clock face appears
 
 ## Clock faces
 
-Ten built-in faces: Digital Clock, Analog Style, Date & Avatar, Daily Agenda, Overlay Calendar, Full Dial, City Sign, Dual Calendar, Deep Ocean and Night Red, plus a full-screen photo album page. All adapt to landscape and portrait; dual-panel layouts let you assign content to Left/Top and Right/Bottom separately (analog dial, music, date, avatar, clock card, today's plan, calendar, greeting, direction clock, battery). The screen stays on by default; between 22:00 and 07:00 the window brightness is lowered to 9%, day and night remember separate faces, and system brightness is restored while editing.
+The 18 faces and full-screen photo album adapt to landscape and portrait. The original faces are Digital Clock, Analog Style, Date & Avatar, Daily Agenda, Overlay Calendar, Full Dial, City Sign, Dual Calendar, Deep Ocean and Night Red. Dual-panel faces let you assign content to each side separately. The screen stays on by default. Between 22:00 and 07:00 the window brightness drops to 9%. Day and night remember separate faces, and editing restores system brightness.
+
+Eight animated faces follow Night Red. Brushstrokes, Afterglow, Ribbon, Liquid Neon, Halftone, Minute Reel, Dusk and Prism Dial appear in that order before the album. Long press and select Customize to pause the background or switch between English and local dates. Ribbon and Halftone show the temperature when available. Android 13 and later render the animations with runtime shaders. Earlier releases use simplified Canvas animations. Library thumbnails stay still.
+
+The photo clock and glass surfaces on Afterglow, Liquid Neon, Halftone and Prism Dial use [AndroidLiquidGlass](third-party/android-liquid-glass/README.md). Android 13 and later support refraction. Android 12 provides blur and highlights. Older devices use a simplified appearance.
 
 ## Style editor
 
 Four tabs: Style / Color / Font / Widgets. Tap the check to save or the cross to discard; every style is saved separately.
 
-- Fonts: Black (Archivo Black), Serif (DM Serif Display), Narrow (Barlow Condensed), Mono, Light and Segment, with bundled OFL licenses. Chinese text falls back to a matching weight (Black → extra-bold Chinese, Serif → Chinese serif, Light → light weight), so mixed Chinese and Latin text stays consistent.
+- The seven font choices are Black (Archivo Black), Serif (DM Serif Display), Narrow (Barlow Condensed), Mono, Light, Segment and Sans. Bundled fonts include their OFL licenses.
 - Colors: ten built-in palettes; background, text and accent can be customized with a color picker (swatches, hue bar and preset chips) — no hex typing needed.
 - Widgets: 12/24-hour clock, seconds, date, phone battery, name, avatar (system picker with persistable permission), today's plan, greeting, stop codes, direction icons and more, shown according to the layout.
 - Add style: next to "Use this style" at the bottom of the style picker, "Add style" opens the style library: styles not yet added are added and located on tap; styles already added are located directly.
@@ -51,8 +58,8 @@ Four tabs: Style / Color / Font / Widgets. Tap the check to save or the cross to
 Long-press the album to open a dedicated editor with a live preview on the left and scrollable controls on the right.
 
 - Picture: choose via the system file picker with persistable URI permission; switch back to the built-in glacier photo anytime.
-- Font: live preview of the six fonts.
-- Color: color picker for the clock color; the default white keeps the glass look.
+- Preview all seven fonts live.
+- Adjust the tint of the glass digits with the color picker.
 - Position: bottom right, bottom left, top right, top left or center.
 - Restore default style, save or cancel; cancelling writes nothing.
 
@@ -101,14 +108,20 @@ Environment: Android SDK 37.1, Gradle 9.6.0, Android Studio JBR.
 # Default build (COUI, API 31+): APK, unit tests, lint
 .\gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
 
-# R8 optimized release (shrinking and resource shrinking; debug signing is used for local verification, replace with your release signing for distribution)
+# Unsigned R8 release
 .\gradlew.bat :app:assembleRelease
+
+# Maintainer signing and certificate verification with the local Windows profile (PowerShell 7)
+.\scripts\sign-release.ps1
+
+# Optional debug-signed R8 build for local verification
+.\gradlew.bat -PtestSigning :app:assembleRelease
 
 # Android 8.0+ compatibility build (legacy UI)
 .\gradlew.bat -PlegacyUi :app:assembleDebug
 ```
 
-The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`, and the R8 release APK to `app/build/outputs/apk/release/app-release.apk`. Both builds share the debug output path; rebuild the variant you need after switching.
+The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. The unsigned R8 APK is written to `app/build/outputs/apk/release/app-release-unsigned.apk`. The signing script reads local credentials and writes the signed APK, checksum and local troubleshooting map to `build/releases/v<version>/`. Keep signing credentials out of version control.
 
 [Compose previews](app/src/main/java/dev/standplay/StandPlayPreviews.kt) · [Launcher icon](design/Glance-Launcher.png) · [Themed icon](design/Glance-Themed.png) · [Play Store icon](design/Glance-PlayStore.png) · [Preview](design/Glance-Landscape.png) · [Player design](design/Glance-Player.png)
 

@@ -46,7 +46,7 @@ private fun gestureTips() = listOf(
 
 private fun featureTips() = listOf(
     Tip(Icons.Rounded.Palette, tr("样式与字体", "Styles & fonts", "スタイルとフォント"),
-        tr("六种字体、十套配色与调色盘，可随时「添加样式」", "Six fonts, ten palettes and a color wheel; add styles anytime", "6種のフォント、10色のパレットとカラーピッカー。「スタイルを追加」でいつでも追加")),
+        tr("七种字体、十套配色与调色盘，可随时「添加样式」", "Choose from seven fonts and ten palettes or mix your own colors", "7種のフォント、10色のパレットとカラーピッカー。「スタイルを追加」でいつでも追加")),
     Tip(Icons.Rounded.Settings, tr("设置与小组件", "Settings & widgets", "設定とウィジェット"),
         tr("长按表盘后点齿轮：常亮、夜间调暗与各类小组件", "Long-press a face, then tap the gear: keep-awake, night dimming and widgets", "文字盤を長押しして歯車へ：常時点灯、夜間の暗転、各種ウィジェット")),
     Tip(Icons.Rounded.Notifications, tr("音乐与通知", "Music & notifications", "音楽と通知"),
@@ -119,7 +119,7 @@ private fun WelcomePage(wide: Boolean) {
             Text("Glance", color = Color.White, fontSize = if (wide) 32.sp else 36.sp,
                 fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             Spacer(Modifier.height(4.dp))
-            Text(tr("v1.1 正式版", "v1.1 Release", "v1.1 正式版"), color = Sage, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            Text("v${BuildConfig.VERSION_NAME}", color = Sage, fontSize = 14.sp, fontWeight = FontWeight.Medium)
             Spacer(Modifier.height(if (wide) 10.dp else 16.dp))
             Text(tr("打开即见的极简待机时钟", "A minimal standby clock, always in view", "開くだけのミニマルな待機時計"),
                 color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)

@@ -8,6 +8,31 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 
 class StandPlayTest {
+    @Test fun motionFacesAreIndividuallySelectableBeforeAlbum() {
+        val faces = Face.entries.filter { it.motion != null }
+        assertEquals(listOf(Face.Brush, Face.Aurora, Face.Ribbon, Face.Lava, Face.Halftone, Face.Reel,
+            Face.Dusk, Face.Prism), faces)
+        assertEquals(faces, Face.entries.takeLast(8))
+        assertEquals(8, faces.map { motionShader(it) }.distinct().size)
+        for (face in faces) {
+            val style = Style(face)
+            assertEquals(face.motion, style.colors)
+            assertTrue(style.animateBackground)
+            assertEquals(schemes.first(), style.copy(palette = 1).colors)
+        }
+        assertEquals(schemes[6], Style(Face.Night).colors)
+        assertEquals(Page.Album, swipeNeighbor(Screen(Page.Clock, Face.Prism), true, false)?.page)
+    }
+
+    @Test fun reelAndEnglishDateBoundaries() {
+        assertEquals("59", reelMinute(0, -1))
+        assertEquals("00", reelMinute(59, 1))
+        assertEquals("58", reelMinute(0, -2))
+        assertEquals("09", reelMinute(9, 0))
+        assertEquals(listOf("1st", "2nd", "3rd", "11th", "12th", "13th", "21st", "22nd", "23rd", "31st"),
+            listOf(1, 2, 3, 11, 12, 13, 21, 22, 23, 31).map(::ordinal))
+    }
+
     @Test fun playerOrder() {
         assertTrue(priority(STATE_PLAYING) > priority(STATE_PAUSED))
         assertTrue(priority(STATE_BUFFERING) > priority(STATE_PAUSED))
@@ -100,6 +125,31 @@ class StandPlayTest {
         assertEquals(-45f, coverRotation(.75f, -1f), .001f)
         assertEquals(0f, coverRotation(0f, -1f), .001f)
         assertEquals(0f, coverRotation(1f, 1f), .001f)
+    }
+
+    @Test fun scrubFollowsFingerAcrossMultiplePagesInEitherDirection() {
+        // Pixel coordinates for eleven dots, including the final album.
+        fun at(x: Float) = scrubPage(x, width = 448f, inset = 49f, last = 10)
+        assertEquals(0f, at(49f), .001f)
+        assertEquals(4.4f, at(203f), .001f)
+        assertEquals(9f, at(364f), .001f)
+        assertEquals(10f, at(399f), .001f)
+        assertEquals(10f, at(700f), .001f)
+        assertEquals(2.5f, at(136.5f), .001f)
+        assertEquals(0f, at(-50f), .001f)
+    }
+
+    @Test fun scrubUsesVisibleOrderAndKeepsAlbumAtTheEnd() {
+        val screen = Screen(Page.Clock, Face.Digital)
+        val faces = listOf(Face.Digital, Face.Dial, Face.Night)
+        assertEquals(Face.Dial, screen.homeAt(1, faces).face)
+        assertEquals(Face.Night, screen.homeAt(2, faces).face)
+        assertEquals(Page.Album, screen.homeAt(3, faces).page)
+        for (i in 0..faces.size) assertEquals(i, screen.homeAt(i, faces).homeIndex(faces))
+        val single = listOf(Face.Digital)
+        val album = screen.homeAt(1, single)
+        assertEquals(screen, album.homeAt(0, single))
+        assertEquals(.5f, scrubPage(38f, 76f, 14f, 1), .001f)
     }
 
     @Test fun swipeSkipsDeletedStyles() {

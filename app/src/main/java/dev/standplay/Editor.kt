@@ -40,6 +40,7 @@ import kotlin.math.abs
 internal fun Editor(prefs: Preferences, face: Face, now: LocalDateTime, onClose: () -> Unit,
                     apply: (Face) -> Unit, navigate: (Page) -> Unit) {
     val faces = prefs.faces
+    val paused = LocalStatic.current
     val pager = rememberPagerState(faces.indexOf(face).coerceAtLeast(0)) { faces.size }
     val selected = faces[pager.currentPage.coerceIn(0, faces.lastIndex)]
     var draft by rememberSaveable { mutableStateOf<Style?>(null) }
@@ -71,9 +72,11 @@ internal fun Editor(prefs: Preferences, face: Face, now: LocalDateTime, onClose:
                     2 -> Options(prefs, { settings = false }, navigate)
                     1 -> {
                         val style = draft ?: prefs[selected]
-                        Customize(style, now, wide, { draft = it }, { draft = null }) {
-                            prefs.save(style)
-                            apply(style.face)
+                        CompositionLocalProvider(LocalStatic provides (paused || style.face.motion == null)) {
+                            Customize(style, now, wide, { draft = it }, { draft = null }) {
+                                prefs.save(style)
+                                apply(style.face)
+                            }
                         }
                     }
                     3 -> StyleLibrary(prefs, now, onClose = { addStyle = false }, onPick = { f ->
@@ -138,7 +141,10 @@ internal fun Editor(prefs: Preferences, face: Face, now: LocalDateTime, onClose:
                                             }
                                         }
                                     } else Modifier)) {
-                                    ClockFace(now, prefs[f])
+                                    CompositionLocalProvider(LocalStatic provides
+                                        (paused || f.motion == null || index != pager.currentPage)) {
+                                        ClockFace(now, prefs[f])
+                                    }
                                 }
                             }
                         }
@@ -329,7 +335,17 @@ private fun Customize(style: Style, now: LocalDateTime, wide: Boolean, update: (
                 when(tab) {
                     0 -> {
                         Text(style.face.title, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                        Toggle(tr("12 小时制", "12-hour clock", "12時間制"), style.twelve) { update(style.copy(twelve = !style.twelve)) }
+                        if (style.face.motion != null) {
+                            Toggle(tr("动态背景", "Animate background", "背景アニメーション"), style.animateBackground) {
+                                update(style.copy(animateBackground = !style.animateBackground))
+                            }
+                            if (style.date && appLang != AppLang.En)
+                                Toggle(tr("英文日期", "English date", "英語の日付"), style.englishDate) {
+                                    update(style.copy(englishDate = !style.englishDate))
+                                }
+                        }
+                        if (style.face != Face.Prism)
+                            Toggle(tr("12 小时制", "12-hour clock", "12時間制"), style.twelve) { update(style.copy(twelve = !style.twelve)) }
                         Toggle(tr("显示秒数 / 秒针", "Show seconds", "秒を表示"), style.seconds) { update(style.copy(seconds = !style.seconds)) }
                         if (style.left == null || Panel.Tile in listOf(style.left, style.right)) {
                             Toggle(tr("日期信息", "Date info", "日付情報"), style.date) { update(style.copy(date = !style.date)) }
@@ -339,7 +355,7 @@ private fun Customize(style: Style, now: LocalDateTime, wide: Boolean, update: (
                     1 -> {
                         Text(tr("配色", "Palette", "配色"), color = Color.White)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            schemes.forEachIndexed { i, scheme ->
+                            style.face.palettes.forEachIndexed { i, scheme ->
                                 Box(Modifier.size(43.dp).clip(CircleShape).background(scheme.bg).border(
                                     if (style.palette == i) 2.dp else 1.dp,
                                     if (style.palette == i) Color.White else Color.Gray, CircleShape)
@@ -672,9 +688,9 @@ internal fun Options(prefs: Preferences, close: () -> Unit, navigate: (Page) -> 
                                 "No deleted styles. Swipe up on a style to delete it, or tap \"Add style\" to add it back.",
                                 "削除したスタイルはありません。スタイル選択で上スワイプで削除、「スタイルを追加」で追加できます。"), color = Color.LightGray, fontSize = 13.sp)
                         }
-                        Text(tr("Glance v1.1 正式版 · 饮水记录与录音保存在本机。",
-                            "Glance v1.1 Release · Hydration logs and recordings are stored on this device.",
-                            "Glance v1.1 正式版 · 水分記録と録音は端末内に保存されます。"), color = Color.Gray, fontSize = 13.sp)
+                        Text("Glance v${BuildConfig.VERSION_NAME} · " + tr("饮水记录与录音保存在本机。",
+                            "Hydration logs and recordings are stored on this device.",
+                            "水分記録と録音は端末内に保存されます。"), color = Color.Gray, fontSize = 13.sp)
                     }
                 }
             }

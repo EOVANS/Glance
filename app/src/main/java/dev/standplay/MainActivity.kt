@@ -9,16 +9,12 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
-import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.ui.draw.blur
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.IntSize
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -85,10 +81,9 @@ internal fun swipeNeighbor(screen: Screen, horizontal: Boolean, positive: Boolea
     }
     if (!horizontal) return screen.copy(page = if (positive) Page.Music else Page.Weather, origin = page)
     val count = faces.size + 1
-    val index = if (page == Page.Album) faces.size else faces.indexOf(screen.face).coerceAtLeast(0)
+    val index = screen.homeIndex(faces)
     val next = (index + (if (positive) -1 else 1) + count) % count
-    return if (next == faces.size) screen.copy(page = Page.Album)
-    else screen.copy(page = Page.Clock, face = faces[next])
+    return screen.homeAt(next, faces)
 }
 
 @Composable
@@ -157,14 +152,16 @@ private fun StandPlay(setDim: (Boolean) -> Unit) {
                     scaleY = zoom
                     alpha = if (editing) .12f else 1f
                 }) {
-                    SwipeDeck(Screen(page, face, origin), prefs, now, onSelect = {
-                        page = it.page
-                        origin = it.origin
-                        if (it.page == Page.Clock && it.face != face) prefs.select(it.face, night)
-                    }, openPlayer = { origin = Page.Clock; page = Page.Music }, openEditor = { target ->
-                        if (target == Page.Album) albumEdit = true
-                        else { page = Page.Clock; origin = Page.Clock; edit = true }
-                    })
+                    CompositionLocalProvider(LocalStatic provides (!resumed || editing)) {
+                        SwipeDeck(Screen(page, face, origin), prefs, now, onSelect = {
+                            page = it.page
+                            origin = it.origin
+                            if (it.page == Page.Clock && it.face != face) prefs.select(it.face, night)
+                        }, openPlayer = { origin = Page.Clock; page = Page.Music }, openEditor = { target ->
+                            if (target == Page.Album) albumEdit = true
+                            else { page = Page.Clock; origin = Page.Clock; edit = true }
+                        })
+                    }
                 }
                 androidx.compose.animation.AnimatedVisibility(edit,
                     enter = fadeIn(tween(290)) + scaleIn(tween(320), .92f),
@@ -205,19 +202,30 @@ private fun SwipeDeck(screen: Screen, prefs: Preferences, now: LocalDateTime,
     val density = LocalDensity.current
     val lockSlop = with(density) { 2.dp.toPx() }
     val commitSlop = with(density) { 42.dp.toPx() }
-    val pillCommitSlop = with(density) { 10.dp.toPx() }
     var raw by remember(screen) { mutableStateOf(Offset.Zero) }
     var locked by remember(screen) { mutableStateOf(false) }
-    var pillDrag by remember(screen) { mutableStateOf(false) }
-    var pillDragging by remember(screen) { mutableStateOf(false) }
-    val pillScale by animateFloatAsState(if (pillDragging) 1.14f else 1f,
-        spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium), label = "指示条缩放")
-    fun neighbor(positive: Boolean): Screen? = swipeNeighbor(screen, horizontal, positive, prefs.faces)
+    val faces = prefs.faces
+    var scrub by remember(screen, faces) { mutableStateOf<Float?>(null) }
+    var snapTo by remember(screen, faces) { mutableStateOf<Int?>(null) }
+    fun neighbor(positive: Boolean): Screen? = swipeNeighbor(screen, horizontal, positive, faces)
     val latestSelect by rememberUpdatedState(onSelect)
+    // The selected screen stays fixed for the entire gesture. Only save the final page.
+    LaunchedEffect(screen, faces, snapTo) {
+        val target = snapTo ?: return@LaunchedEffect
+        val from = scrub
+        if (from != null && from != target.toFloat()) {
+            animate(from, target.toFloat(), animationSpec = tween(105, easing = LinearOutSlowInEasing)) { v, _ ->
+                scrub = v
+            }
+        }
+        latestSelect(screen.homeAt(target, faces))
+        snapTo = null
+        scrub = null
+    }
     fun settle(cancelled: Boolean) {
         if (settling || progress == 0f) return
         val next = neighbor(progress > 0)
-        val commit = !cancelled && raw.getDistance() >= if (pillDrag) pillCommitSlop else commitSlop
+        val commit = !cancelled && raw.getDistance() >= commitSlop
         val target = when {
             !commit || next == null -> 0f
             progress > 0 -> 1f
@@ -242,29 +250,29 @@ private fun SwipeDeck(screen: Screen, prefs: Preferences, now: LocalDateTime,
                 locked = true
             }
             if (locked) {
-                // 卡片与手指 1:1 跟随（在底部指示条上滑动时同样生效）
                 val p = if (horizontal) raw.x / width else raw.y / height
                 progress = if (neighbor(p > 0) == null) p.coerceIn(-.09f, .09f) else p.coerceIn(-1f, 1f)
             }
         }
     }
-    Box(Modifier.fillMaxSize().pointerInput(screen) { detectTapGestures(onLongPress = { openEditor(screen.page) }) }
-        .pointerInput(screen) {
-            detectDragGestures(onDragStart = { start ->
-                raw = Offset.Zero
-                locked = false
-                pillDrag = start.y > size.height - 56.dp.toPx() && abs(start.x - size.width / 2f) < 110.dp.toPx()
-                pillDragging = pillDrag
-            }, onDragEnd = { settle(false); pillDragging = false },
-                onDragCancel = { settle(true); pillDragging = false }) { change, drag ->
-                drag(change, drag, size.width.toFloat(), size.height.toFloat())
-            }
-        }) {
+    // The strip and the page are siblings. A drag on the strip cannot start a
+    // page swipe, open the editor on long press, or switch to music/weather.
+    val pageGestures = Modifier.pointerInput(screen) {
+        detectTapGestures(onLongPress = { if (scrub == null) openEditor(screen.page) })
+    }.pointerInput(screen, faces) {
+        detectDragGestures(onDragStart = {
+            raw = Offset.Zero
+            locked = false
+        }, onDragEnd = { settle(false) }, onDragCancel = { settle(true) }) { change, amount ->
+            if (scrub == null) drag(change, amount, size.width.toFloat(), size.height.toFloat())
+        }
+    }
+    Box(Modifier.fillMaxSize()) {
         @Composable fun card(item: Screen, shift: Float) {
             val shrink = (minOf(abs(progress), 1f - abs(progress)) * 5).coerceIn(0f, 1f)
             Box(Modifier.fillMaxSize().graphicsLayer {
                 val displacement = shift * (1 + .018f * shrink)
-                if (horizontal) translationX = size.width * displacement else translationY = size.height * displacement
+                if (scrub != null || horizontal) translationX = size.width * displacement else translationY = size.height * displacement
                 scaleX = 1f - .042f * shrink
                 scaleY = scaleX
                 shape = RoundedCornerShape((28 * shrink).dp)
@@ -278,22 +286,31 @@ private fun SwipeDeck(screen: Screen, prefs: Preferences, now: LocalDateTime,
                 }
             }
         }
-        card(screen, progress)
-        if (progress != 0f) neighbor(progress > 0)?.let { card(it, progress + if (progress > 0) -1f else 1f) }
-        androidx.compose.animation.AnimatedVisibility(onHome,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 20.dp), enter = fadeIn(), exit = fadeOut()) {
-            // 常驻的样式指示条：位于系统底部手势栏之上，左右滑动即可切换样式；拖动时轻微放大作为反馈
-            Row(Modifier.systemGestureExclusion()
-                .graphicsLayer { scaleX = pillScale; scaleY = pillScale }
-                .clip(CircleShape).background(Color.Black.copy(if (pillDragging) .46f else .32f))
-                .padding(horizontal = 10.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                val faces = prefs.faces
-                repeat(faces.size + 1) { i ->
-                    val current = if (screen.page == Page.Album) i == faces.size else i == faces.indexOf(screen.face)
-                    Spacer(Modifier.size(5.dp).background(Color.White.copy(if (current) 1f else .35f), CircleShape))
+        val position = scrub
+        Box(Modifier.fillMaxSize().then(pageGestures)) {
+            if (position == null) {
+                card(screen, progress)
+                if (progress != 0f) neighbor(progress > 0)?.let { card(it, progress + if (progress > 0) -1f else 1f) }
+            } else {
+                // Render just the two pages touching the viewport, even for a full-length swipe.
+                val left = position.toInt()
+                val right = if (position > left) left + 1 else left
+                for (index in left..right) {
+                    key(index) { card(screen.homeAt(index, faces), index - position) }
                 }
             }
+        }
+        if (onHome) {
+            StyleScrubber(
+                faces = faces,
+                position = position ?: screen.homeIndex(faces).toFloat(),
+                pressed = position != null && snapTo == null,
+                enabled = !settling && progress == 0f,
+                onMove = { snapTo = null; scrub = it },
+                onRelease = { snapTo = it },
+                onCancel = { snapTo = null; scrub = null },
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 5.dp)
+            )
         }
     }
 }

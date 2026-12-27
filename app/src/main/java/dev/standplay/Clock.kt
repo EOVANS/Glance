@@ -31,7 +31,8 @@ internal fun LocalDateTime.time() = format(DateTimeFormatter.ofPattern("H:mm"))
 
 // Scale the actual glyph bounds, so font ascenders never push the clock off screen.
 @Composable
-internal fun Digits(value: String, color: Color, modifier: Modifier, glass: Boolean = false) {
+internal fun Digits(value: String, color: Color, modifier: Modifier, glass: Boolean = false,
+                    fillBounds: Boolean = false, weightBoost: Float = 0f) {
     val font = LocalStyle.current.font
     if (font == Letter.Segment && !glass && value.all { it in "0123456789:" }) {
         Segments(value, color, modifier)
@@ -49,8 +50,15 @@ internal fun Digits(value: String, color: Color, modifier: Modifier, glass: Bool
         val bounds = RectF()
         glyphs.computeBounds(bounds, true)
         val matrix = android.graphics.Matrix()
-        matrix.setRectToRect(bounds, RectF(0f, 0f, size.width, size.height), android.graphics.Matrix.ScaleToFit.CENTER)
+        val inset = size.height * weightBoost * .5f
+        matrix.setRectToRect(bounds, RectF(inset, inset, size.width - inset, size.height - inset),
+            if (fillBounds) android.graphics.Matrix.ScaleToFit.FILL else android.graphics.Matrix.ScaleToFit.CENTER)
         glyphs.transform(matrix)
+        if (weightBoost > 0f) {
+            paint.style = Paint.Style.FILL_AND_STROKE
+            paint.strokeWidth = inset * 2f
+            paint.strokeJoin = Paint.Join.ROUND
+        }
         val rim = Paint(paint).apply {
             style = Paint.Style.STROKE
             strokeWidth = 1.dp.toPx()
@@ -88,7 +96,9 @@ internal fun ClockFace(now: LocalDateTime, style: Style, openPlayer: () -> Unit 
     CompositionLocalProvider(LocalStyle provides style) {
         val c = style.colors
         BoxWithConstraints(Modifier.fillMaxSize().background(c.bg)) {
-            when (style.face) {
+            if (style.face.motion != null) {
+                MotionClock(now, style)
+            } else when (style.face) {
                 Face.Dial -> Analog(now, true)
                 Face.Poster -> Poster(now)
                 Face.Ocean, Face.Digital, Face.Night -> Digital(now)
@@ -162,9 +172,11 @@ private fun Digital(now: LocalDateTime) {
 @Composable
 internal fun Album(now: LocalDateTime, style: AlbumStyle = AlbumStyle()) {
     val art = rememberCover(style.photo, maxEdge = 2048)
+    val backdrop = rememberGlassLayer()
     BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
-        if (art != null) Image(art.asImageBitmap(), tr("相册背景", "Album background", "アルバム背景"), Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        else Image(painterResource(R.drawable.glacier), tr("冰川", "Glacier", "氷河"), Modifier.fillMaxSize(),
+        val background = Modifier.fillMaxSize().glassSource(backdrop)
+        if (art != null) Image(art.asImageBitmap(), tr("相册背景", "Album background", "アルバム背景"), background, contentScale = ContentScale.Crop)
+        else Image(painterResource(R.drawable.glacier), tr("冰川", "Glacier", "氷河"), background,
             alignment = BiasAlignment(-.5f, 0f), contentScale = ContentScale.Crop)
         val short = minOf(maxHeight, maxWidth)
         val ink = Color(style.color)
@@ -176,9 +188,9 @@ internal fun Album(now: LocalDateTime, style: AlbumStyle = AlbumStyle()) {
             AlbumPosition.Center -> Alignment.Center
         }
         CompositionLocalProvider(LocalStyle provides LocalStyle.current.copy(font = style.font)) {
-            Digits(now.format(DateTimeFormatter.ofPattern("HH:mm")), ink,
+            GlassTime(now.format(DateTimeFormatter.ofPattern("HH:mm")), ink, backdrop,
                 Modifier.align(alignment).padding(short * .1f)
-                    .size(short * .67f, short * .3f), glass = ink == Color.White)
+                    .size(short * .67f, short * .3f))
         }
     }
 }

@@ -2,6 +2,11 @@
 .idea/
 .kotlin/
 local.properties
+*.keystore
+*.p12
+*.jks
+*.dpapi
+*.apk
 build/
 **/build/
 *.iml

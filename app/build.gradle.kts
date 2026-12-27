@@ -14,20 +14,26 @@ android {
         applicationId = "dev.standplay.preview"
         minSdk = if (legacyUi) 26 else 31
         targetSdk = 37
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.2"
     }
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // 本地验证 R8 包使用调试签名；正式分发时请替换为发布签名
-            signingConfig = signingConfigs.getByName("debug")
+            // Public APKs are signed after R8 by scripts/sign-release.ps1.
+            if (providers.gradleProperty("testSigning").isPresent) {
+                signingConfig = signingConfigs.getByName("debug")
+            }
         }
     }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
     sourceSets["main"].kotlin.directories.add(if (legacyUi) "src/legacy/java" else "src/coui/java")
+    sourceSets["main"].kotlin.directories.add("../third-party/android-liquid-glass/src")
 }
 dependencies {
     if (!legacyUi) implementation("io.github.itoseo:coui:17.0.2")

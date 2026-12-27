@@ -5,7 +5,7 @@
 <h1 align="center">Glance</h1>
 
 <p align="center">
-  <b>v1.1 正式版</b> · 极简 Android 待机时钟应用 · Jetpack Compose
+  <b><a href="https://github.com/EOVANS/Glance/releases/tag/v1.2">v1.2</a></b> · 极简 Android 待机时钟应用 · Jetpack Compose
 </p>
 
 <p align="center">
@@ -18,7 +18,9 @@
 
 ## 简介
 
-Glance 是一款 Android 待机时钟应用：打开即进入全屏表盘，适配横竖屏，支持简体中文、English 与日本語（跟随系统语言，也可在系统设置中为应用单独指定语言）。默认构建基于 [COUI-Kit](https://github.com/ItosEO/COUI-Kit)（Android 12 / API 31+），`-PlegacyUi` 兼容构建支持 Android 8.0（API 26+）。包名沿用 `dev.standplay.preview`，可直接覆盖升级旧版并保留原有数据与偏好。
+Glance 是一款 Android 待机时钟应用：打开即进入全屏表盘，适配横竖屏，支持简体中文、English 与日本語（跟随系统语言，也可在系统设置中为应用单独指定语言）。默认构建基于 [COUI-Kit](https://github.com/ItosEO/COUI-Kit)（Android 12 / API 31+），`-PlegacyUi` 兼容构建支持 Android 8.0（API 26+）。
+
+**安装提示**　从 v1.2 起，GitHub Release 使用专用发布签名。包名仍为 `dev.standplay.preview`，仅同签名版本可直接覆盖更新。已安装调试签名版时，请先妥善保存需要保留的本机数据，卸载会清除应用私有数据。
 
 ## 快速使用
 
@@ -26,6 +28,7 @@ Glance 是一款 Android 待机时钟应用：打开即进入全屏表盘，适�
 | --- | --- |
 | 首次打开 | 显示引导页，介绍滑动、长按与主要功能，可跳过或点「开始使用」进入时钟 |
 | 首页左右滑 | 在表盘与相册页之间循环切换，自动记住当前选择 |
+| 拖动底部小横条 | 按住圆点左右拖动可连续预览多页，松手停在最近一页。也可直接点选圆点，最右侧为相册 |
 | 首页上滑 | 进入天气页；下滑返回 |
 | 首页下滑 | 进入音乐播放页；上滑返回 |
 | 长按表盘 | 进入样式选择器：横滑选择、点击使用、右上角齿轮打开设置、上滑删除当前样式 |
@@ -34,13 +37,17 @@ Glance 是一款 Android 待机时钟应用：打开即进入全屏表盘，适�
 
 ## 表盘
 
-内置十套表盘：数字时钟、指针个性、日期头像、今日日程、叠印月历、全屏表盘、城市路牌、双栏月历、深海蓝、暗夜红，以及全屏图片相册页。均适配横竖屏；双栏版式可为左/上、右/下分别指定内容（圆形表盘、音乐、日期、头像、时钟卡片、今日安排、月历、欢迎语、方向时钟、电量）。默认保持屏幕常亮，22:00 至 07:00 将应用窗口亮度调暗至 9%，日间与夜间分别记住选中的表盘，进入编辑器时恢复系统亮度。
+内置 18 套表盘和全屏相册，适配横竖屏。原有的数字时钟、指针个性、日期头像、今日日程、叠印月历、全屏表盘、城市路牌、双栏月历、深海蓝、暗夜红保留原有顺序。双栏版式可分别指定横屏左右两栏或竖屏上下两栏的内容。默认保持屏幕常亮，22:00 至 07:00 将应用窗口亮度调暗至 9%，日间和夜间分别记住选中的表盘，进入编辑器时恢复系统亮度。
+
+相册前有 8 套动态表盘，依次为流彩笔触、霞光、彩虹飘带、霓虹流体、点阵光影、光晕翻分、暮色寄语和棱镜表盘。长按进入「自定义」，可单独关闭背景动画或切换英文与本地日期。彩虹飘带和点阵光影在有天气数据时显示气温。Android 13 及以上使用实时着色器，旧版使用 Canvas 简化动效。样式库缩略图保持静止。
+
+相册数字、霞光胶囊、霓虹流体数字卡、点阵光影面板与棱镜表盘使用 [AndroidLiquidGlass](third-party/android-liquid-glass/README.md)。Android 13 及以上支持折射，Android 12 保留模糊和高光，更早系统使用简化外观。
 
 ## 样式编辑
 
 编辑器提供 样式 / 颜色 / 字体 / 控件 四个分页，修改后点对勾保存、点叉放弃，每个样式单独保存。
 
-- 字体：粗黑（Archivo Black）、衬线（DM Serif Display）、窄体（Barlow Condensed）、等宽、细体、数码六种数字字体，内置字库随包附带 OFL 许可；中文字重按所选字体自动匹配（粗黑配极粗中文、衬线配中文宋体、细体配细字重），中英文混排字重统一。
+- 七种字体包括粗黑（Archivo Black）、衬线（DM Serif Display）、窄体（Barlow Condensed）、等宽、细体、数码和无衬线。内置字库随包附带 OFL 许可。
 - 颜色：十套内置配色；背景、文字、强调色均可通过调色盘（色板、色相条与常用色块）自定义，无需手输色值。
 - 控件：12/24 小时制、秒数/秒针、日期、本机电量、名字、头像（系统选图并持久授权）、今日安排、欢迎语、站号、方向图标等，随版式显示。
 - 添加样式：样式选择器底部「使用此样式」旁提供「添加样式」按钮，打开样式库后可自由选择：未添加的样式点击即加入预览廊并定位，已添加的样式点击直接跳转。
@@ -51,8 +58,8 @@ Glance 是一款 Android 待机时钟应用：打开即进入全屏表盘，适�
 长按相册进入独立编辑器：左侧实时预览，右侧可滚动设置。
 
 - 图片：通过系统文件选择器选图并申请持久 URI 访问权限，可随时切回内置冰川图片。
-- 字体：六种字体实时预览。
-- 颜色：调色盘自定义时钟颜色，默认白色保留玻璃质感。
+- 七种字体均可实时预览。
+- 可用调色盘调整玻璃数字的颜色。
 - 位置：右下、左下、右上、左上、居中五档。
 - 支持恢复默认样式、保存与取消；取消不写入任何修改。
 
@@ -101,14 +108,20 @@ Glance 是一款 Android 待机时钟应用：打开即进入全屏表盘，适�
 # 默认构建（COUI，API 31+）：APK、单元测试、Lint
 .\gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
 
-# R8 优化正式包（压缩与资源裁剪；本地验证使用调试签名，正式分发请替换为发布签名）
+# 构建未签名的 R8 优化包
 .\gradlew.bat :app:assembleRelease
+
+# 发布者使用本机 Windows 签名配置签名并校验证书（PowerShell 7）
+.\scripts\sign-release.ps1
+
+# 可选的调试签名 R8 包，仅供本地覆盖验证
+.\gradlew.bat -PtestSigning :app:assembleRelease
 
 # Android 8.0+ 兼容构建（legacy UI）
 .\gradlew.bat -PlegacyUi :app:assembleDebug
 ```
 
-调试 APK 输出于 `app/build/outputs/apk/debug/app-debug.apk`，R8 正式包输出于 `app/build/outputs/apk/release/app-release.apk`。两种构建共用 debug 输出路径，切换后请重新构建所需版本。
+调试 APK 输出于 `app/build/outputs/apk/debug/app-debug.apk`。未签名的 R8 包输出于 `app/build/outputs/apk/release/app-release-unsigned.apk`。发布脚本从本机读取签名配置，并将正式包、校验文件与仅供本地排查的映射文件写到 `build/releases/v<版本号>/`。请勿提交签名材料。
 
 [Compose 预览](app/src/main/java/dev/standplay/StandPlayPreviews.kt) · [启动图标](design/Glance-Launcher.png) · [单色主题预览](design/Glance-Themed.png) · [Google Play 方图](design/Glance-PlayStore.png) · [界面预览](design/Glance-Landscape.png) · [播放页设计](design/Glance-Player.png)
 
