@@ -138,7 +138,7 @@ internal fun WeatherScreen(now: java.time.LocalDateTime) {
                         Label(now.time(), s * .085f, Color.White)
                     }
                     val today = data.days.first()
-                    Label("最高 ${today.max}°   最低 ${today.min}°", s * .054f, Color.White.copy(.83f))
+                    Label(tr("最高 ${today.max}°   最低 ${today.min}°", "High ${today.max}°   Low ${today.min}°", "最高 ${today.max}°  最低 ${today.min}°"), s * .054f, Color.White.copy(.83f))
                     Split(wide, Modifier.fillMaxWidth().weight(1f), {
                         val value = "${data.current}°"
                         Digits(value, Color.White, Modifier.size(s * minOf(.78f, .26f * value.length), s * .424f), glass = true)
@@ -160,7 +160,7 @@ internal fun WeatherScreen(now: java.time.LocalDateTime) {
                         SubText("Open-Meteo", Modifier.clickable {
                             runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, "https://open-meteo.com/".toUri())) }
                         }, kind = SubTextKind.Summary, color = Color.White.copy(.8f))
-                        SubText(if (status == WeatherStatus.Ready) "当地 ${data.updated.time()} · 刷新" else status.message + " · 重试",
+                        SubText(if (status == WeatherStatus.Ready) tr("当地 ${data.updated.time()} · 刷新", "Local ${data.updated.time()} · Refresh", "現地 ${data.updated.time()} · 更新") else status.message + tr(" · 重试", " · Retry", " · 再試行"),
                             Modifier.clickable(enabled = !loading) { weather.refresh() },
                             kind = SubTextKind.Summary, color = Color.White)
                     }
@@ -169,12 +169,15 @@ internal fun WeatherScreen(now: java.time.LocalDateTime) {
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 SubIcon(Icons.Rounded.Cloud, null, Modifier.size(54.dp), tint = Color(0xFFBADBFF))
                 Label(status.message, 23.dp, Color.White)
-                if (status == WeatherStatus.Permission) SubText("仅在前台获取大致位置，将保留两位小数的经纬度发给 Open-Meteo 查询天气。",
+                if (status == WeatherStatus.Permission) SubText(
+                    tr("仅在前台获取大致位置，将保留两位小数的经纬度发给 Open-Meteo 查询天气。",
+                        "Approximate location is read in the foreground only, and coordinates rounded to two decimals are sent to Open-Meteo for the forecast.",
+                        "おおよその位置情報は前面時のみ取得し、小数点以下2桁に丸めた緯度経度を Open-Meteo に送信して天気を取得します。"),
                     kind = SubTextKind.Summary, color = Color.LightGray, textAlign = TextAlign.Center)
                 Choice(label = when (status) {
-                    WeatherStatus.Disabled -> "开启系统定位"
-                    WeatherStatus.Permission -> if (asked) "打开应用设置" else "允许大致位置"
-                    else -> "重新获取"
+                    WeatherStatus.Disabled -> tr("开启系统定位", "Turn on location", "位置情報をオンにする")
+                    WeatherStatus.Permission -> if (asked) tr("打开应用设置", "Open app settings", "アプリ設定を開く") else tr("允许大致位置", "Allow approximate location", "おおよその位置を許可")
+                    else -> tr("重新获取", "Try again", "再取得")
                 }, primary = true) {
                     when {
                         status == WeatherStatus.Disabled -> context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
@@ -200,13 +203,13 @@ internal fun WeatherGallery(close: () -> Unit) {
                 Crossfade(Atmosphere(sky, day), animationSpec = tween(720), label = "预览天气") { SkyBackdrop(it) }
             }
             Row(Modifier.fillMaxWidth().padding(14.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                ChoiceIcon(false, close) { SubIcon(Icons.Rounded.Close, "关闭天气预览", tint = Color.White) }
-                SubText("天气动效预览", kind = SubTextKind.Title, color = Color.White)
-                Choice(if (day) "切到夜晚" else "切到白天") { day = !day }
+                ChoiceIcon(false, close) { SubIcon(Icons.Rounded.Close, tr("关闭天气预览", "Close weather preview", "天気プレビューを閉じる"), tint = Color.White) }
+                SubText(tr("天气动效预览", "Weather effects preview", "天気エフェクトのプレビュー"), kind = SubTextKind.Title, color = Color.White)
+                Choice(if (day) tr("切到夜晚", "Switch to night", "夜に切り替え") else tr("切到白天", "Switch to day", "昼に切り替え")) { day = !day }
             }
             Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                 SubIcon(sky.icon(day), null, Modifier.size(58.dp), tint = Color.White)
-                Label((if (day) "白天 · " else "夜晚 · ") + sky.title, 28.dp, Color.White)
+                Label((if (day) tr("白天 · ", "Day · ", "昼 · ") else tr("夜晚 · ", "Night · ", "夜 · ")) + sky.title, 28.dp, Color.White)
             }
             Row(Modifier.align(Alignment.BottomCenter).horizontalScroll(rememberScrollState()).padding(12.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {

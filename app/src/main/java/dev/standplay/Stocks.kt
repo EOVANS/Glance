@@ -20,8 +20,16 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import javax.net.ssl.HttpsURLConnection
 
-private val indices = listOf("sh000001" to "上证指数", "sz399001" to "深证成指",
-    "sz399006" to "创业板指", "sh000300" to "沪深 300", "sh000688" to "科创 50")
+private val indices = listOf("sh000001", "sz399001", "sz399006", "sh000300", "sh000688")
+
+private fun indexName(id: String): String = when (id) {
+    "sh000001" -> tr("上证指数", "SSE Composite", "上海総合指数")
+    "sz399001" -> tr("深证成指", "SZSE Component", "深セン成分指数")
+    "sz399006" -> tr("创业板指", "ChiNext", "創業板指数")
+    "sh000300" -> tr("沪深 300", "CSI 300", "CSI 300")
+    "sh000688" -> tr("科创 50", "STAR 50", "科創板 50")
+    else -> id
+}
 
 internal fun marketCode(input: String): String? {
     val value = input.trim().lowercase(Locale.ROOT)
@@ -70,7 +78,7 @@ private suspend fun fetchQuote(code: String): Quote = withContext(Dispatchers.IO
 @Composable
 internal fun Stocks(wide: Boolean, s: Dp, active: Boolean) {
     val prefs = LocalContext.current.getSharedPreferences("stocks", 0)
-    var code by remember { mutableStateOf(prefs.getString("symbol", null)?.let(::marketCode) ?: indices.first().first) }
+    var code by remember { mutableStateOf(prefs.getString("symbol", null)?.let(::marketCode) ?: indices.first()) }
     var choose by remember { mutableStateOf(false) }
     var input by remember(choose) { mutableStateOf("") }
     var refresh by remember { mutableIntStateOf(0) }
@@ -96,7 +104,7 @@ internal fun Stocks(wide: Boolean, s: Dp, active: Boolean) {
         q.change > 0 -> Color(0xFFFF8175)
         else -> Color(0xFF58DDA0)
     }
-    val title = q?.name ?: indices.firstOrNull { it.first == code }?.second ?: code
+    val title = q?.name ?: indices.firstOrNull { it == code }?.let(::indexName) ?: code
     fun select(value: String) {
         code = value
         prefs.edit { putString("symbol", value) }
@@ -113,22 +121,23 @@ internal fun Stocks(wide: Boolean, s: Dp, active: Boolean) {
                 if (q != null) {
                     Label(String.format(Locale.US, "%,.2f", q.price), s * .123f, Color.White)
                     Label(String.format(Locale.US, "%+.2f%%", q.change), s * .083f, ink)
-                    SubText(q.time.format(DateTimeFormatter.ofPattern("MM-dd HH:mm:ss")) + " 北京时间",
+                    SubText(q.time.format(DateTimeFormatter.ofPattern("MM-dd HH:mm:ss")) + " " + tr("北京时间", "Beijing time", "北京時間"),
                         kind = SubTextKind.Summary, color = Color.LightGray)
                 } else if (error && !loading) {
-                    SubText("未取得行情，请检查代码或网络", kind = SubTextKind.Title, color = Color.White, textAlign = TextAlign.Center)
+                    SubText(tr("未取得行情，请检查代码或网络", "No quotes available. Check the code or network.", "相場を取得できません。コードかネットワークを確認してください"),
+                        kind = SubTextKind.Title, color = Color.White, textAlign = TextAlign.Center)
                 } else {
-                    SubText("正在获取行情…", kind = SubTextKind.Summary, color = Color.LightGray)
+                    SubText(tr("正在获取行情…", "Fetching quotes…", "相場を取得中…"), kind = SubTextKind.Summary, color = Color.LightGray)
                 }
                 SubButton(onClick = { refresh++ }, enabled = !loading, style = SubButtonStyle.Transparent) {
-                    SubText(if (loading) "正在刷新…" else if (error) "刷新失败 · 重试" else "腾讯证券 · 刷新",
+                    SubText(if (loading) tr("正在刷新…", "Refreshing…", "更新中…") else if (error) tr("刷新失败 · 重试", "Refresh failed · Retry", "更新失敗 · 再試行") else tr("腾讯证券 · 刷新", "Tencent Quotes · Refresh", "Tencent 証券 · 更新"),
                         kind = SubTextKind.Button)
                 }
             }
         }, {
             val points = q?.points.orEmpty()
             if (points.size < 2) {
-                SubText(if (q == null) "分时行情" else "本交易日暂无分时数据",
+                SubText(if (q == null) tr("分时行情", "Intraday chart", "分足チャート") else tr("本交易日暂无分时数据", "No intraday data for this session", "本日の分足データはありません"),
                     kind = SubTextKind.Summary, color = Color.LightGray)
             } else Column(Modifier.fillMaxWidth(.92f)) {
                 val low = points.min()
@@ -149,25 +158,25 @@ internal fun Stocks(wide: Boolean, s: Dp, active: Boolean) {
                 }
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
                     SubText(low.toString(), kind = SubTextKind.Value, color = Color.LightGray)
-                    SubText("$code · 分时", kind = SubTextKind.Value, color = Color.LightGray)
+                    SubText("$code · " + tr("分时", "Intraday", "分足"), kind = SubTextKind.Value, color = Color.LightGray)
                 }
             }
         })
         SubDialog(
             visible = choose,
-            title = "切换行情",
-            confirmLabel = "查看",
-            dismissLabel = "取消",
+            title = tr("切换行情", "Switch symbol", "銘柄を切り替え"),
+            confirmLabel = tr("查看", "View", "表示"),
+            dismissLabel = tr("取消", "Cancel", "キャンセル"),
             confirmEnabled = marketCode(input) != null,
             onConfirm = { marketCode(input)?.let(::select) },
             onDismiss = { choose = false },
         ) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                indices.forEach { (id, label) ->
-                    Choice("$label   $id", modifier = Modifier.fillMaxWidth()) { select(id) }
+                indices.forEach { id ->
+                    Choice("${indexName(id)}   $id", modifier = Modifier.fillMaxWidth()) { select(id) }
                 }
-                ChoiceInput("沪深代码，如 sh600000", input) { input = it.take(8) }
+                ChoiceInput(tr("沪深代码，如 sh600000", "Code, e.g. sh600000", "コード例: sh600000"), input) { input = it.take(8) }
             }
         }
     }

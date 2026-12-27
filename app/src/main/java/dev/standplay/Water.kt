@@ -23,6 +23,10 @@ internal fun drinks(line: String): List<Drink> = line.split(';').mapNotNull {
 }
 internal fun List<Drink>.encodeDrinks() = joinToString(";") { "${it.time}=${it.ml}" }
 
+private const val DIALOG_LOG = "log"
+private const val DIALOG_GOAL = "goal"
+private const val DIALOG_ADD = "add"
+
 @Composable
 internal fun Water(wide: Boolean, s: Dp, ink: Color, day: LocalDate) {
     val prefs = LocalContext.current.getSharedPreferences("hydration", 0)
@@ -44,31 +48,33 @@ internal fun Water(wide: Boolean, s: Dp, ink: Color, day: LocalDate) {
         Split(wide, Modifier.fillMaxSize(), {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Label("$total mL", s * if (total < 10000) .126f else .092f, ink)
-                SubButton(onClick = { dialog = "每日目标" }, style = SubButtonStyle.Transparent) {
-                    SubText("目标 $goal mL  ·  修改", kind = SubTextKind.Button)
+                SubButton(onClick = { dialog = DIALOG_GOAL }, style = SubButtonStyle.Transparent) {
+                    SubText(tr("目标 $goal mL  ·  修改", "Goal $goal mL  ·  Edit", "目標 $goal mL  ·  変更"), kind = SubTextKind.Button)
                 }
-                SubButton(onClick = { dialog = "饮水记录" }, style = SubButtonStyle.Transparent) {
-                    SubText(if (log.isEmpty()) "查看记录" else "上次 ${log.last().time}  ·  共 ${log.size} 次", kind = SubTextKind.Button)
+                SubButton(onClick = { dialog = DIALOG_LOG }, style = SubButtonStyle.Transparent) {
+                    SubText(if (log.isEmpty()) tr("查看记录", "View log", "記録を見る") else tr("上次 ${log.last().time}  ·  共 ${log.size} 次", "Last ${log.last().time}  ·  ${log.size} times", "前回 ${log.last().time}  ·  計 ${log.size} 回"),
+                        kind = SubTextKind.Button)
                 }
             }
         }, {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Box(Modifier.clickable { dialog = "添加饮水" }) {
+                Box(Modifier.clickable { dialog = DIALOG_ADD }) {
                     Gauge(percent, Icons.Rounded.WaterDrop, ink, minOf(s * .35f, 170.dp))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Choice("+250 mL", primary = true) { add(250) }
-                    Choice("自定义") { dialog = "添加饮水" }
+                    Choice(tr("自定义", "Custom", "カスタム")) { dialog = DIALOG_ADD }
                 }
                 SubButton(onClick = { set(log.dropLast(1)) }, enabled = log.isNotEmpty(), style = SubButtonStyle.Transparent) {
-                    SubText(if (log.isEmpty()) "暂无记录" else "撤销上次 ${log.last().ml} mL", kind = SubTextKind.Button)
+                    SubText(if (log.isEmpty()) tr("暂无记录", "No records", "記録なし") else tr("撤销上次 ${log.last().ml} mL", "Undo last ${log.last().ml} mL", "前回 ${log.last().ml} mL を取り消す"),
+                        kind = SubTextKind.Button)
                 }
             }
         })
         SubDialog(
-            visible = dialog == "饮水记录",
-            title = "近七天饮水记录",
-            confirmLabel = "完成",
+            visible = dialog == DIALOG_LOG,
+            title = tr("近七天饮水记录", "Last 7 days", "直近7日間の記録"),
+            confirmLabel = tr("完成", "Done", "完了"),
             onConfirm = { dialog = "" },
             onDismiss = { dialog = "" },
         ) {
@@ -82,12 +88,12 @@ internal fun Water(wide: Boolean, s: Dp, ink: Color, day: LocalDate) {
                 }
             }
         }
-        val target = dialog == "每日目标"
+        val target = dialog == DIALOG_GOAL
         SubInputDialog(
-            visible = dialog == "每日目标" || dialog == "添加饮水",
-            title = dialog,
+            visible = dialog == DIALOG_GOAL || dialog == DIALOG_ADD,
+            title = if (target) tr("每日目标", "Daily goal", "1日の目標") else tr("添加饮水", "Add water", "水分を追加"),
             initial = if (target) "$goal" else "",
-            placeholder = "毫升",
+            placeholder = tr("毫升", "mL", "mL"),
             numeric = true,
             maxLength = if (target) 5 else 4,
             confirmEnabled = { (it.toIntOrNull() ?: 0) > 0 },

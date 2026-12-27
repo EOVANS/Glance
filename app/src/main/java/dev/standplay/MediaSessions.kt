@@ -29,7 +29,7 @@ internal fun requestMedia(context: Context) {
         catch (_: ActivityNotFoundException) { }
         catch (_: SecurityException) { }
     }
-    Toast.makeText(context, "请在系统设置中为 Glance 开启通知使用权", Toast.LENGTH_LONG).show()
+    Toast.makeText(context, tr("请在系统设置中为 Glance 开启通知使用权", "Enable Notification access for Glance in system settings", "システム設定で Glance の通知アクセスを有効にしてください"), Toast.LENGTH_LONG).show()
 }
 
 internal data class Media(
@@ -40,7 +40,7 @@ internal data class Media(
     val artwork: Bitmap? = null
 ) {
     val title = metadata?.getString(MediaMetadata.METADATA_KEY_TITLE)?.takeIf { it.isNotBlank() }
-        ?: metadata?.description?.title?.toString().orEmpty().ifBlank { "未提供曲名" }
+        ?: metadata?.description?.title?.toString().orEmpty().ifBlank { tr("未提供曲名", "Unknown title", "タイトル不明") }
     val artist = metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST)?.takeIf { it.isNotBlank() }
         ?: metadata?.description?.subtitle?.toString().orEmpty().ifBlank { controller?.packageName.orEmpty() }
     val duration = metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
@@ -48,8 +48,14 @@ internal data class Media(
     val playing = priority(state?.state ?: STATE_NONE) >= 4
     val waiting = priority(state?.state ?: STATE_NONE) == 3
     val active = playing || waiting
-    val accessTitle get() = if (!allowed) "连接音乐播放器" else "暂无播放"
-    val accessHint get() = if (!allowed) "通知使用权用于控制播放和显示前台通知。可在设置中关闭消息预览或系统静音请求。" else "请先在音乐应用中播放一首歌"
+    val accessTitle get() = if (!allowed) tr("连接音乐播放器", "Connect a music player", "音楽プレーヤーに接続") else tr("暂无播放", "Nothing playing", "再生なし")
+    val accessHint get() = if (!allowed) {
+        tr("通知使用权用于控制播放和显示前台通知。可在设置中关闭消息预览或系统静音请求。",
+            "Notification access is used to control playback and show foreground notifications. You can turn off message previews or the system banner suppression request in Settings.",
+            "通知アクセスは再生の操作とフロント通知の表示に使われます。設定でメッセージのプレビューやシステムバナーの抑制要求をオフにできます。")
+    } else {
+        tr("请先在音乐应用中播放一首歌", "Start playing a song in a music app first", "先に音楽アプリで曲を再生してください")
+    }
     fun supports(action: Long) = (state?.actions ?: 0L) and action != 0L
     val canToggle get() = supports(ACTION_PLAY_PAUSE) || supports(if (active) ACTION_PAUSE else ACTION_PLAY)
     val canSeek get() = duration > 0 && supports(ACTION_SEEK_TO) && (state?.position ?: -1) >= 0
@@ -66,6 +72,14 @@ internal data class Media(
     fun seek(ms: Long) = send(canSeek) { seekTo(ms.coerceIn(0, duration)) }
 }
 
+internal fun notificationAccess(context: Context): Boolean {
+    val component = ComponentName(context, MediaAccessService::class.java)
+    val permissions = context.getSystemService(NotificationManager::class.java)
+    return if (Build.VERSION.SDK_INT >= 27) permissions.isNotificationListenerAccessGranted(component)
+    else Settings.Secure.getString(context.contentResolver, "enabled_notification_listeners")
+        ?.split(':')?.any { ComponentName.unflattenFromString(it) == component } == true
+}
+
 private class SessionObserver(val context: Context, val publish: (Media) -> Unit) {
     private val component = ComponentName(context, MediaAccessService::class.java)
     private val manager = context.getSystemService(MediaSessionManager::class.java)
@@ -77,11 +91,7 @@ private class SessionObserver(val context: Context, val publish: (Media) -> Unit
     private var running = false
 
     fun start() {
-        val permissions = context.getSystemService(NotificationManager::class.java)
-        val granted = if (Build.VERSION.SDK_INT >= 27) permissions.isNotificationListenerAccessGranted(component)
-            else Settings.Secure.getString(context.contentResolver, "enabled_notification_listeners")
-                ?.split(':')?.any { ComponentName.unflattenFromString(it) == component } == true
-        if (!granted) { publish(Media()); return }
+        if (!notificationAccess(context)) { publish(Media()); return }
         running = true
         try {
             manager.addOnActiveSessionsChangedListener(listener, component, handler)
@@ -156,7 +166,10 @@ internal fun rememberMedia(): Media {
     LifecycleResumeEffect(context) {
         val observer = SessionObserver(context) { current = it }
         observer.start()
-        onPauseOrDispose { observer.stop() }
+        onPauseOrDispose {
+            observer.stop()
+            current = Media()
+        }
     }
     val uri = current.metadata?.description?.iconUri
     if (current.artwork != null || uri == null) return current

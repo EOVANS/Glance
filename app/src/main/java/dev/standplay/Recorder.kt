@@ -39,7 +39,7 @@ internal fun Recorder(wide: Boolean, s: Dp, ink: Color, active: Boolean) {
     var sum by remember { mutableLongStateOf(0L) }
     var paused by remember { mutableStateOf(false) }
     var duration by remember { mutableLongStateOf(0L) }
-    var message by remember { mutableStateOf("点击麦克风开始录音") }
+    var message by remember { mutableStateOf(tr("点击麦克风开始录音", "Tap the mic to start recording", "マイクをタップして録音開始")) }
     var bars by remember { mutableStateOf(emptyList<Float>()) }
     var library by remember { mutableStateOf(false) }
     var denied by remember { mutableStateOf(false) }
@@ -49,10 +49,10 @@ internal fun Recorder(wide: Boolean, s: Dp, ink: Color, active: Boolean) {
         val saved = runCatching { r.stop() }.isSuccess
         runCatching { r.release() }
         val output = file
-        if (saved && output != null && output.length() > 0) message = "录音已保存"
+        if (saved && output != null && output.length() > 0) message = tr("录音已保存", "Recording saved", "録音を保存しました")
         else {
             output?.delete()
-            message = "录音过短或录制失败，未保存"
+            message = tr("录音过短或录制失败，未保存", "Too short or failed, not saved", "短すぎるか失敗したため保存されませんでした")
         }
         paused = false
         file = null
@@ -81,12 +81,12 @@ internal fun Recorder(wide: Boolean, s: Dp, ink: Color, active: Boolean) {
             start = SystemClock.elapsedRealtime()
         } catch (_: Exception) {
             stop()
-            message = "录音失败，请检查麦克风和可用空间"
+            message = tr("录音失败，请检查麦克风和可用空间", "Recording failed. Check the microphone and free space.", "録音に失敗しました。マイクと空き容量を確認してください")
         }
     }
     val mic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         denied = !granted
-        if (granted) record() else message = "请允许使用麦克风"
+        if (granted) record() else message = tr("请允许使用麦克风", "Please allow microphone access", "マイクの使用を許可してください")
     }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { stop() }
     DisposableEffect(Unit) { onDispose { stop() } }
@@ -102,7 +102,7 @@ internal fun Recorder(wide: Boolean, s: Dp, ink: Color, active: Boolean) {
     SecondaryTheme(accent = ink) {
         Split(wide, Modifier.fillMaxSize(), {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SubText(if (recorder == null) message else if (paused) "已暂停" else "正在录音",
+                SubText(if (recorder == null) message else if (paused) tr("已暂停", "Paused", "一時停止中") else tr("正在录音", "Recording", "録音中"),
                     kind = SubTextKind.Title, color = ink)
                 Digits(timestamp(duration), Color.White, Modifier.size(s * .68f, s * .21f))
                 Canvas(Modifier.size(s * .67f, s * .12f)) {
@@ -134,7 +134,7 @@ internal fun Recorder(wide: Boolean, s: Dp, ink: Color, active: Boolean) {
                     ) {
                         val running = recorder != null && !paused
                         SubIcon(if (running) Icons.Rounded.Pause else Icons.Rounded.Mic,
-                            if (running) "暂停" else if (paused) "继续" else "录音", Modifier.size(s * .1f))
+                            if (running) tr("暂停", "Pause", "一時停止") else if (paused) tr("继续", "Resume", "再開") else tr("录音", "Record", "録音"), Modifier.size(s * .1f))
                     }
                     SubButton(
                         onClick = { stop() },
@@ -143,13 +143,13 @@ internal fun Recorder(wide: Boolean, s: Dp, ink: Color, active: Boolean) {
                         style = SubButtonStyle.Secondary,
                         contentPadding = PaddingValues(0.dp),
                     ) {
-                        SubIcon(Icons.Rounded.Stop, "停止并保存", Modifier.size(s * .1f))
+                        SubIcon(Icons.Rounded.Stop, tr("停止并保存", "Stop and save", "停止して保存"), Modifier.size(s * .1f))
                     }
                 }
                 SubButton(onClick = { library = true }, enabled = recorder == null, style = SubButtonStyle.Transparent) {
-                    SubText("我的录音", kind = SubTextKind.Button)
+                    SubText(tr("我的录音", "My recordings", "マイ録音"), kind = SubTextKind.Button)
                 }
-                SubText(if (denied) "请在应用设置中允许麦克风" else "离开录音页或退到后台时自动保存",
+                SubText(if (denied) tr("请在应用设置中允许麦克风", "Allow microphone access in app settings", "アプリ設定でマイクを許可してください") else tr("离开录音页或退到后台时自动保存", "Saved automatically when you leave or go to background", "ページを離れるかバックグラウンドに移ると自動保存されます"),
                     kind = SubTextKind.Summary, color = Color.LightGray, textAlign = TextAlign.Center)
             }
         })
@@ -177,23 +177,23 @@ private fun RecordingLibrary(folder: File, close: () -> Unit) {
                     }
                 }.isSuccess
             }
-            Toast.makeText(context, if (ok) "已导出" else "导出失败", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, if (ok) tr("已导出", "Exported", "エクスポートしました") else tr("导出失败", "Export failed", "エクスポートに失敗しました"), Toast.LENGTH_SHORT).show()
         }
     }
     SubDialog(
         visible = true,
-        title = "我的录音",
-        confirmLabel = "完成",
+        title = tr("我的录音", "My recordings", "マイ録音"),
+        confirmLabel = tr("完成", "Done", "完了"),
         onConfirm = close,
         onDismiss = close,
     ) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (files.isEmpty()) SubText("还没有录音", kind = SubTextKind.Summary)
+            if (files.isEmpty()) SubText(tr("还没有录音", "No recordings yet", "録音はまだありません"), kind = SubTextKind.Summary)
             for (audio in files) {
                 SubText(audio.name.removePrefix("Glance-").removePrefix("StandPlay-"), kind = SubTextKind.Title)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Choice(if (current == audio) "停止" else "播放", primary = current == audio) {
+                    Choice(if (current == audio) tr("停止", "Stop", "停止") else tr("播放", "Play", "再生"), primary = current == audio) {
                         val playing = current == audio
                         release()
                         if (!playing) try {
@@ -208,10 +208,10 @@ private fun RecordingLibrary(folder: File, close: () -> Unit) {
                             }
                         } catch (_: Exception) {
                             release()
-                            Toast.makeText(context, "无法播放该录音", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, tr("无法播放该录音", "Unable to play this recording", "この録音を再生できません"), Toast.LENGTH_SHORT).show()
                         }
                     }
-                    Choice("导出") { release(); export = audio.name; save.launch(audio.name) }
+                    Choice(tr("导出", "Export", "エクスポート")) { release(); export = audio.name; save.launch(audio.name) }
                 }
             }
         }

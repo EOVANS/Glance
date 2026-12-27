@@ -3,6 +3,7 @@ package dev.standplay
 import android.app.KeyguardManager
 import android.app.Notification
 import android.app.NotificationManager
+import android.content.ComponentName
 import android.graphics.Bitmap
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
@@ -17,6 +18,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.*
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
@@ -103,11 +105,16 @@ class MediaAccessService : NotificationListenerService() {
 
 @Composable
 internal fun ObserveNotices(prefs: Preferences) {
+    val context = LocalContext.current
     val enabled = prefs.notices
     val suppress = prefs.hush
     val details = prefs.details
     LifecycleResumeEffect(enabled, suppress, details) {
         Notices.configure(enabled, suppress, details)
+        // 覆盖安装或系统强制停止后，系统可能不会重新绑定通知监听服务；在前台时主动请求重绑
+        if (Notices.service == null && notificationAccess(context)) runCatching {
+            NotificationListenerService.requestRebind(ComponentName(context, MediaAccessService::class.java))
+        }
         onPauseOrDispose { Notices.configure(false) }
     }
 }
@@ -150,15 +157,15 @@ internal fun NoticeOverlay(item: Notice, dismiss: () -> Unit) {
             .graphicsLayer { alpha = (a - t * 3).coerceIn(0f, 1f) },
             horizontalAlignment = Alignment.CenterHorizontally) {
             Label(item.app, s * .082f, Color.White)
-            Label("通知", s * .051f, Color.Gray)
+            Label(tr("通知", "Notification", "通知"), s * .051f, Color.Gray)
         }
         val left = w * .065f + s * .26f
         Column(Modifier.align(Alignment.CenterStart).padding(start = left, end = w * .06f)
             .graphicsLayer { alpha = reveal.value; translationX = (1 - reveal.value) * 32.dp.toPx() }) {
-            Label("刚刚", s * .065f, Color.LightGray)
+            Label(tr("刚刚", "Just now", "たった今"), s * .065f, Color.LightGray)
             Text(item.title, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1,
                 fontSize = ((s.value * .11f).coerceIn(20f, 58f)).sp, overflow = TextOverflow.Ellipsis)
-            Text(item.message.ifBlank { "新通知" }, color = Color.White.copy(.8f),
+            Text(item.message.ifBlank { tr("新通知", "New notification", "新しい通知") }, color = Color.White.copy(.8f),
                 fontSize = (s.value * .082f).coerceIn(16f, 42f).sp, maxLines = if (wide) 2 else 5,
                 overflow = TextOverflow.Ellipsis)
         }
