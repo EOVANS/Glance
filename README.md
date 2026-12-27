@@ -18,7 +18,7 @@
 
 ## 简介
 
-Glance 是一款 Android 待机时钟应用：打开即进入全屏表盘，适配横竖屏，支持简体中文、English 与日本語（跟随系统语言，也可在系统设置中为应用单独指定语言）。默认构建基于 [COUI-Kit](https://github.com/ItosEO/COUI-Kit)（Android 12 / API 31+），`-PlegacyUi` 兼容构建支持 Android 8.0（API 26+）。
+Glance 是一款 Android 待机时钟应用：打开即进入全屏表盘，适配横竖屏，支持简体中文、English 与日本語（跟随系统语言，也可在系统设置中为应用单独指定语言）。
 
 **安装提示**　从 v1.2 起，GitHub Release 使用专用发布签名。包名仍为 `dev.standplay.preview`，仅同签名版本可直接覆盖更新。已安装调试签名版时，请先妥善保存需要保留的本机数据，卸载会清除应用私有数据。
 
