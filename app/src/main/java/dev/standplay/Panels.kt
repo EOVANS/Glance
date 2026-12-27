@@ -1,6 +1,5 @@
 package dev.standplay
 
-import androidx.core.net.toUri
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.*
@@ -17,8 +16,6 @@ import androidx.compose.ui.platform.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.time.LocalDateTime
 
 internal val symbols = listOf(Icons.Rounded.ArrowUpward, Icons.Rounded.NorthEast, Icons.AutoMirrored.Rounded.ArrowForward,
@@ -30,7 +27,6 @@ internal val symbols = listOf(Icons.Rounded.ArrowUpward, Icons.Rounded.NorthEast
 internal fun PanelContent(panel: Panel, now: LocalDateTime, openPlayer: () -> Unit) {
     val style = LocalStyle.current
     val (bg, fg, accent) = style.colors
-    val context = LocalContext.current
     val charge = LocalCharge.current
     val media = LocalPlayback.current
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -71,15 +67,10 @@ internal fun PanelContent(panel: Panel, now: LocalDateTime, openPlayer: () -> Un
                     .fillMaxWidth(if (now.dayOfMonth < 10) .5f else .96f))
             }
             Panel.Avatar -> {
-                val image by produceState<android.graphics.Bitmap?>(null, style.photo) {
-                    value = if (style.photo.isBlank()) null else withContext(Dispatchers.IO) {
-                        readCover(context, style.photo.toUri())
-                    }
-                }
+                val art = rememberCover(style.photo)
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(Modifier.size(s * .58f).clip(CircleShape).background(
                         Brush.verticalGradient(listOf(Sage, Color(0xFF1F6635)))), contentAlignment = Alignment.Center) {
-                        val art = image
                         if (art != null) Image(art.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                         else Icon(Icons.Rounded.Face, null, Modifier.size(s * .4f), tint = Color.White)
                     }

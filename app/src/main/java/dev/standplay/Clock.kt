@@ -3,9 +3,6 @@ package dev.standplay
 import android.graphics.Paint
 import android.graphics.RectF
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
-import androidx.compose.runtime.setValue
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -22,15 +19,11 @@ import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
-import androidx.core.net.toUri
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
@@ -168,14 +161,8 @@ private fun Digital(now: LocalDateTime) {
 
 @Composable
 internal fun Album(now: LocalDateTime, style: AlbumStyle = AlbumStyle()) {
-    val context = LocalContext.current
-    val photo by produceState<android.graphics.Bitmap?>(null, style.photo) {
-        value = if (style.photo.isBlank()) null else withContext(Dispatchers.IO) {
-            readCover(context, style.photo.toUri(), maxEdge = 2048)
-        }
-    }
+    val art = rememberCover(style.photo, maxEdge = 2048)
     BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
-        val art = photo
         if (art != null) Image(art.asImageBitmap(), tr("相册背景", "Album background", "アルバム背景"), Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         else Image(painterResource(R.drawable.glacier), tr("冰川", "Glacier", "氷河"), Modifier.fillMaxSize(),
             alignment = BiasAlignment(-.5f, 0f), contentScale = ContentScale.Crop)

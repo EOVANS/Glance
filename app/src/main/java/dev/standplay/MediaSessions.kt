@@ -10,9 +10,11 @@ import android.media.session.PlaybackState.*
 import android.net.Uri
 import android.os.*
 import android.provider.Settings
+import android.util.LruCache
 import android.widget.Toast
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -146,9 +148,19 @@ private class SessionObserver(val context: Context, val publish: (Media) -> Unit
     }
 }
 
+// 封面 / 头像解码缓存：切换样式时同步取到已解码图片，避免头像重新异步加载导致闪屏
+private val covers = object : LruCache<String, Bitmap>(32 * 1024 * 1024) {
+    override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount.coerceAtLeast(1)
+}
+private fun coverKey(uri: Uri, maxEdge: Int) = "$uri#$maxEdge"
+
+internal fun cachedCover(uri: Uri, maxEdge: Int): Bitmap? =
+    covers.get(coverKey(uri, maxEdge))?.takeIf { !it.isRecycled }
+
 internal fun readCover(context: Context, uri: Uri, maxEdge: Int = 1024): Bitmap? {
     if (uri.scheme != ContentResolver.SCHEME_CONTENT) return null
-    return try {
+    cachedCover(uri, maxEdge)?.let { return it }
+    val bitmap = try {
         val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
         if (opts.outWidth <= 0 || opts.outHeight <= 0) return null
@@ -157,6 +169,21 @@ internal fun readCover(context: Context, uri: Uri, maxEdge: Int = 1024): Bitmap?
         while (maxOf(opts.outWidth, opts.outHeight) / opts.inSampleSize > maxEdge) opts.inSampleSize *= 2
         context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
     } catch (_: Exception) { null }
+    if (bitmap != null) covers.put(coverKey(uri, maxEdge), bitmap)
+    return bitmap
+}
+
+@Composable
+internal fun rememberCover(photo: String, maxEdge: Int = 1024): Bitmap? {
+    val context = LocalContext.current
+    val uri = remember(photo) { photo.takeIf { it.isNotBlank() }?.toUri() }
+    val initial = remember(photo, maxEdge) { uri?.let { cachedCover(it, maxEdge) } }
+    val state = produceState<Bitmap?>(initial, photo, maxEdge) {
+        value = initial
+        if (uri == null) return@produceState
+        if (initial == null) value = withContext(Dispatchers.IO) { readCover(context, uri, maxEdge) }
+    }
+    return state.value
 }
 
 @Composable

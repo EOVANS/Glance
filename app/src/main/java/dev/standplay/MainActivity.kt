@@ -9,11 +9,16 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntSize
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -26,13 +31,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import java.time.LocalDateTime
 import kotlin.math.abs
 
@@ -86,6 +95,15 @@ internal fun swipeNeighbor(screen: Screen, horizontal: Boolean, positive: Boolea
 private fun StandPlay(setDim: (Boolean) -> Unit) {
     val context = LocalContext.current
     val prefs = remember { Preferences(context.getSharedPreferences("standplay", 0)) }
+    // 提前解码头像与相册图片到缓存，切换样式时直接同步显示，避免头像闪屏
+    val photos = prefs.faces.map { prefs[it].photo }
+    LaunchedEffect(photos, prefs.album.photo) {
+        withContext(Dispatchers.IO) {
+            photos.forEach { photo -> if (photo.isNotBlank()) runCatching { readCover(context, photo.toUri()) } }
+            val album = prefs.album.photo
+            if (album.isNotBlank()) runCatching { readCover(context, album.toUri(), maxEdge = 2048) }
+        }
+    }
     val media = rememberMedia()
     ObserveNotices(prefs)
     var resumed by remember { mutableStateOf(false) }
@@ -183,54 +201,52 @@ private fun SwipeDeck(screen: Screen, prefs: Preferences, now: LocalDateTime,
     var progress by remember(screen) { mutableFloatStateOf(0f) }
     var horizontal by remember(screen) { mutableStateOf(true) }
     var settling by remember(screen) { mutableStateOf(false) }
-    var showDots by remember { mutableStateOf(false) }
     val onHome = screen.page == Page.Clock || screen.page == Page.Album
-    LaunchedEffect(screen) {
-        showDots = onHome
-        if (onHome) {
-            delay(1850)
-            showDots = false
-        }
-    }
+    val density = LocalDensity.current
+    val lockSlop = with(density) { 2.dp.toPx() }
+    val commitSlop = with(density) { 42.dp.toPx() }
+    var raw by remember(screen) { mutableStateOf(Offset.Zero) }
+    var locked by remember(screen) { mutableStateOf(false) }
     fun neighbor(positive: Boolean): Screen? = swipeNeighbor(screen, horizontal, positive, prefs.faces)
     val latestSelect by rememberUpdatedState(onSelect)
+    fun settle(cancelled: Boolean) {
+        if (settling || progress == 0f) return
+        val next = neighbor(progress > 0)
+        val commit = !cancelled && raw.getDistance() >= commitSlop
+        val target = when {
+            !commit || next == null -> 0f
+            progress > 0 -> 1f
+            else -> -1f
+        }
+        settling = true
+        scope.launch {
+            animate(progress, target, animationSpec = tween(if (commit) 280 else 195, easing = FastOutSlowInEasing)) { v, _ ->
+                progress = v
+            }
+            if (commit && next != null) latestSelect(next)
+            progress = 0f
+            settling = false
+        }
+    }
+    fun drag(change: PointerInputChange, drag: Offset, width: Float, height: Float) {
+        change.consume()
+        if (!settling) {
+            raw += drag
+            if (!locked && raw.getDistance() > lockSlop) {
+                horizontal = abs(raw.x) > abs(raw.y)
+                locked = true
+            }
+            if (locked) {
+                val p = if (horizontal) raw.x / width else raw.y / height
+                progress = if (neighbor(p > 0) == null) p.coerceIn(-.09f, .09f) else p.coerceIn(-1f, 1f)
+            }
+        }
+    }
     Box(Modifier.fillMaxSize().pointerInput(screen) { detectTapGestures(onLongPress = { openEditor(screen.page) }) }
         .pointerInput(screen) {
-            var raw = Offset.Zero
-            var locked = false
-            fun settle(cancelled: Boolean) {
-                if (settling || progress == 0f) return
-                val next = neighbor(progress > 0)
-                val commit = !cancelled && raw.getDistance() >= 42.dp.toPx()
-                val target = when {
-                    !commit || next == null -> 0f
-                    progress > 0 -> 1f
-                    else -> -1f
-                }
-                settling = true
-                scope.launch {
-                    animate(progress, target, animationSpec = tween(if (commit) 280 else 195, easing = FastOutSlowInEasing)) { v, _ ->
-                        progress = v
-                    }
-                    if (commit && next != null) latestSelect(next)
-                    progress = 0f
-                    settling = false
-                }
-            }
             detectDragGestures(onDragStart = { raw = Offset.Zero; locked = false },
                 onDragEnd = { settle(false) }, onDragCancel = { settle(true) }) { change, drag ->
-                change.consume()
-                if (!settling) {
-                    raw += drag
-                    if (!locked && raw.getDistance() > 2.dp.toPx()) {
-                        horizontal = abs(raw.x) > abs(raw.y)
-                        locked = true
-                    }
-                    if (locked) {
-                        val p = if (horizontal) raw.x / size.width else raw.y / size.height
-                        progress = if (neighbor(p > 0) == null) p.coerceIn(-.09f, .09f) else p.coerceIn(-1f, 1f)
-                    }
-                }
+                drag(change, drag, size.width.toFloat(), size.height.toFloat())
             }
         }) {
         @Composable fun card(item: Screen, shift: Float) {
@@ -253,9 +269,11 @@ private fun SwipeDeck(screen: Screen, prefs: Preferences, now: LocalDateTime,
         }
         card(screen, progress)
         if (progress != 0f) neighbor(progress > 0)?.let { card(it, progress + if (progress > 0) -1f else 1f) }
-        androidx.compose.animation.AnimatedVisibility((showDots || progress != 0f) && onHome,
+        androidx.compose.animation.AnimatedVisibility(onHome,
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp), enter = fadeIn(), exit = fadeOut()) {
-            Row(Modifier.background(Color.Black.copy(.32f), CircleShape).padding(horizontal = 12.dp, vertical = 6.dp),
+            // 常驻的样式指示条：向系统申请手势排除，靠近底部边缘也能左右滑动切换样式
+            Row(Modifier.systemGestureExclusion().clip(CircleShape).background(Color.Black.copy(.32f))
+                .padding(horizontal = 14.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 val faces = prefs.faces
                 repeat(faces.size + 1) { i ->
