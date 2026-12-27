@@ -35,7 +35,6 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
 internal fun LocalDateTime.time() = format(DateTimeFormatter.ofPattern("H:mm"))
-internal fun LocalDateTime.weekday() = "周" + "一二三四五六日"[dayOfWeek.value - 1]
 
 // Scale the actual glyph bounds, so font ascenders never push the clock off screen.
 @Composable
@@ -129,7 +128,7 @@ private fun Digital(now: LocalDateTime) {
     val charge = LocalCharge.current
     val forecast = LocalWeather.current.takeIf { it.status == WeatherStatus.Ready }?.forecast
     val power = if (charge in 0..100) "$charge%" else "—"
-    val suffix = if (style.twelve) if (now.hour < 12) "AM" else "PM" else "${now.monthValue}月"
+    val suffix = if (style.twelve) if (now.hour < 12) "AM" else "PM" else monthShort(now.monthValue)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         if (maxWidth > maxHeight) {
             val scale = minOf(maxHeight, maxWidth * .48f)
@@ -152,7 +151,7 @@ private fun Digital(now: LocalDateTime) {
             Column(Modifier.fillMaxSize().padding(horizontal = maxWidth * .08f, vertical = maxHeight * .075f),
                 verticalArrangement = Arrangement.spacedBy(maxHeight * .024f)) {
                 if (style.date) Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-                    Label("${now.monthValue}月${now.dayOfMonth}日 ${now.weekday()}", scale * .062f, ink)
+                    Label("${dateShort(now.monthValue, now.dayOfMonth)} ${now.weekday()}", scale * .062f, ink)
                     if (forecast != null) Label("${forecast.current}°", scale * .062f, accent, forecast.sky.icon(forecast.daylight))
                 }
                 style.clock(now, true).split(":").forEach {
@@ -177,8 +176,8 @@ internal fun Album(now: LocalDateTime, style: AlbumStyle = AlbumStyle()) {
     }
     BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
         val art = photo
-        if (art != null) Image(art.asImageBitmap(), "相册背景", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        else Image(painterResource(R.drawable.glacier), "冰川", Modifier.fillMaxSize(),
+        if (art != null) Image(art.asImageBitmap(), tr("相册背景", "Album background", "アルバム背景"), Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        else Image(painterResource(R.drawable.glacier), tr("冰川", "Glacier", "氷河"), Modifier.fillMaxSize(),
             alignment = BiasAlignment(-.5f, 0f), contentScale = ContentScale.Crop)
         val short = minOf(maxHeight, maxWidth)
         val ink = Color(style.color)

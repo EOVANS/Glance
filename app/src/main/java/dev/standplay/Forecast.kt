@@ -4,7 +4,17 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.Locale
 
-internal enum class Sky(val title: String) { Clear("晴"), Rain("雨"), Snow("雪"), Fog("大雾"), Cloud("多云"), Unknown("天气未知") }
+internal enum class Sky {
+    Clear, Rain, Snow, Fog, Cloud, Unknown;
+    val title: String get() = when (this) {
+        Clear -> tr("晴", "Clear", "晴れ")
+        Rain -> tr("雨", "Rain", "雨")
+        Snow -> tr("雪", "Snow", "雪")
+        Fog -> tr("大雾", "Fog", "霧")
+        Cloud -> tr("多云", "Cloudy", "くもり")
+        Unknown -> tr("天气未知", "Unknown", "天気不明")
+    }
+}
 internal fun skyOf(code: Int) = when (code) {
     0, 1 -> Sky.Clear
     2, 3 -> Sky.Cloud

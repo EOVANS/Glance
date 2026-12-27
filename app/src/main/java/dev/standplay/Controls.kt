@@ -79,7 +79,7 @@ internal fun Cover(media: Media, size: Dp, reverse: Boolean = false, onFlip: () 
         contentAlignment = Alignment.Center) {
         val art = image
         if (art != null && !art.isRecycled) {
-            Image(art.asImageBitmap(), "专辑封面", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            Image(art.asImageBitmap(), tr("专辑封面", "Album cover", "アルバムカバー"), Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         } else SubIcon(Icons.Rounded.MusicNote, null, Modifier.size(size * .45f), tint = Sage)
     }
 }
@@ -124,7 +124,7 @@ internal fun Player(now: LocalDateTime, media: Media = Media()) {
                         SubText(media.accessHint, kind = SubTextKind.Summary, color = Color.White.copy(.8f), textAlign = TextAlign.Center)
                         if (!media.allowed) {
                             Spacer(Modifier.height(16.dp))
-                            Choice("前往授权", primary = true) { requestMedia(context) }
+                            Choice(tr("前往授权", "Grant access", "権限を付与"), primary = true) { requestMedia(context) }
                         }
                     } else {
                         AnimatedContent(media.title, label = "曲名") { MediaText(it, s * .091f, Color.White) }
@@ -140,7 +140,7 @@ internal fun Player(now: LocalDateTime, media: Media = Media()) {
                                 contentPadding = PaddingValues(0.dp),
                                 modifier = Modifier.size(maxOf(48.dp, s * .15f)),
                             ) {
-                                SubIcon(Icons.Rounded.SkipPrevious, "上一首", Modifier.size(s * .12f),
+                                SubIcon(Icons.Rounded.SkipPrevious, tr("上一首", "Previous", "前へ"), Modifier.size(s * .12f),
                                     tint = Color.White.copy(alpha = if (previous) 1f else .38f))
                             }
                             TogglePlayback(media, s * .17f)
@@ -151,7 +151,7 @@ internal fun Player(now: LocalDateTime, media: Media = Media()) {
                                 contentPadding = PaddingValues(0.dp),
                                 modifier = Modifier.size(maxOf(48.dp, s * .15f)),
                             ) {
-                                SubIcon(Icons.Rounded.SkipNext, "下一首", Modifier.size(s * .12f),
+                                SubIcon(Icons.Rounded.SkipNext, tr("下一首", "Next", "次へ"), Modifier.size(s * .12f),
                                     tint = Color.White.copy(alpha = if (next) 1f else .38f))
                             }
                         }
@@ -176,7 +176,7 @@ internal fun TogglePlayback(media: Media, size: Dp) {
             (scaleIn(initialScale = .65f) + fadeIn()) togetherWith (scaleOut(targetScale = .65f) + fadeOut())
         }, label = "播放状态") { active ->
             SubIcon(if (active) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                if (active) "暂停" else "播放", Modifier.size(size), tint = tint)
+                if (active) tr("暂停", "Pause", "一時停止") else tr("播放", "Play", "再生"), Modifier.size(size), tint = tint)
         }
     }
 }
@@ -197,18 +197,18 @@ private fun Timeline(media: Media) {
             progress = (elapsed.toFloat() / duration).coerceIn(0f, 1f),
             playing = media.playing,
             seekable = seekable,
-            elapsed = { fraction -> if (media.waiting) "缓冲中" else timestamp((fraction * duration).toLong()) },
+            elapsed = { fraction -> if (media.waiting) tr("缓冲中", "Buffering", "バッファ中") else timestamp((fraction * duration).toLong()) },
             duration = timestamp(duration),
             onSeek = { fraction ->
                 elapsed = (fraction * duration).toLong()
                 media.seek(elapsed)
             },
-            modifier = Modifier.fillMaxWidth().height(48.dp).semantics { contentDescription = "播放进度" },
+            modifier = Modifier.fillMaxWidth().height(48.dp).semantics { contentDescription = tr("播放进度", "Playback progress", "再生の進捗") },
         )
     } else {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            SubText(if (media.waiting) "缓冲中" else timestamp(elapsed), kind = SubTextKind.Value, color = Color.White)
-            SubText(if (duration > 0) timestamp(duration) else "时长未知", kind = SubTextKind.Value, color = Color.White)
+            SubText(if (media.waiting) tr("缓冲中", "Buffering", "バッファ中") else timestamp(elapsed), kind = SubTextKind.Value, color = Color.White)
+            SubText(if (duration > 0) timestamp(duration) else tr("时长未知", "Unknown length", "長さ不明"), kind = SubTextKind.Value, color = Color.White)
         }
     }
 }

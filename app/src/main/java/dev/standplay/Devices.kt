@@ -70,7 +70,7 @@ internal fun Devices(wide: Boolean, s: Dp, ink: Color, active: Boolean) {
     val adapter = manager?.adapter
     var retry by remember { mutableIntStateOf(0) }
     var devices by remember { mutableStateOf(emptyList<Accessory>()) }
-    var message by remember { mutableStateOf("正在读取已连接的设备…") }
+    var message by remember { mutableStateOf(tr("正在读取已连接的设备…", "Reading connected devices…", "接続中のデバイスを読み取り中…")) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { retry++ }
     val allowed = context.bluetoothAllowed()
     DisposableEffect(active, allowed, retry) {
@@ -119,7 +119,7 @@ internal fun Devices(wide: Boolean, s: Dp, ink: Color, active: Boolean) {
             if (closed || manager == null || adapter == null) return
             try {
                 if (!adapter.isEnabled) {
-                    message = "蓝牙已关闭"
+                    message = tr("蓝牙已关闭", "Bluetooth is off", "Bluetooth がオフです")
                     devices = emptyList()
                     levels.clear()
                     return
@@ -135,15 +135,15 @@ internal fun Devices(wide: Boolean, s: Dp, ink: Color, active: Boolean) {
                 all.addAll(ble)
                 devices = all.map { d ->
                     val kind = d.bluetoothClass?.majorDeviceClass
-                    Accessory(d.address, d.name ?: "蓝牙设备", kind == BluetoothClass.Device.Major.WEARABLE,
+                    Accessory(d.address, d.name ?: tr("蓝牙设备", "Bluetooth device", "Bluetooth デバイス"), kind == BluetoothClass.Device.Major.WEARABLE,
                         d in audio || kind == BluetoothClass.Device.Major.AUDIO_VIDEO)
                 }
-                message = "暂无已连接的蓝牙设备"
+                message = tr("暂无已连接的蓝牙设备", "No Bluetooth devices connected", "接続中の Bluetooth デバイスはありません")
                 val ids = all.map { it.address }.toSet()
                 queried.keys.retainAll(ids)
                 gatt.values.toList().filter { it.device.address !in ids }.forEach { finish(it) }
                 ble.forEach { runCatching { read(it) } }
-            } catch (_: SecurityException) { message = "请允许访问附近的设备"; devices = emptyList() }
+            } catch (_: SecurityException) { message = tr("请允许访问附近的设备", "Allow Nearby devices access", "近くのデバイスへのアクセスを許可してください"); devices = emptyList() }
         }
         val listener = object : BluetoothProfile.ServiceListener {
             override fun onServiceConnected(profile: Int, proxy: BluetoothProfile) {
@@ -174,7 +174,7 @@ internal fun Devices(wide: Boolean, s: Dp, ink: Color, active: Boolean) {
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 if (adapter == null || !allowed || devices.isEmpty()) {
-                    SubText(when { adapter == null -> "手机不支持蓝牙"; !allowed -> "允许访问附近的设备以读取耳机、手表电量"; else -> message },
+                    SubText(when { adapter == null -> tr("手机不支持蓝牙", "Bluetooth not supported", "Bluetooth 非対応"); !allowed -> tr("允许访问附近的设备以读取耳机、手表电量", "Allow Nearby devices access to read headphone and watch battery", "イヤホンや時計のバッテリーを読み取るには近くのデバイスへのアクセスを許可してください"); else -> message },
                         Modifier.padding(horizontal = 24.dp), kind = SubTextKind.Title, color = ink, textAlign = TextAlign.Center)
                 } else {
                     @Composable fun item(d: Accessory) {
@@ -182,7 +182,7 @@ internal fun Devices(wide: Boolean, s: Dp, ink: Color, active: Boolean) {
                         Column(Modifier.width(s * .54f), horizontalAlignment = Alignment.CenterHorizontally) {
                             Gauge(level ?: 0, when { d.watch -> Icons.Rounded.Watch; d.audio -> Icons.Rounded.Headphones; else -> Icons.Rounded.Bluetooth },
                                 ink, s * .29f)
-                            SubText(level?.let { "$it%" } ?: "未上报", kind = SubTextKind.Title, color = ink)
+                            SubText(level?.let { "$it%" } ?: tr("未上报", "Not reported", "未報告"), kind = SubTextKind.Title, color = ink)
                             SubText(d.name, kind = SubTextKind.Summary, color = Color.White, maxLines = 1,
                                 overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                         }
@@ -194,9 +194,9 @@ internal fun Devices(wide: Boolean, s: Dp, ink: Color, active: Boolean) {
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (!allowed && Build.VERSION.SDK_INT >= 31) Choice("允许访问", primary = true) { permission.launch(Manifest.permission.BLUETOOTH_CONNECT) }
-                else Choice("刷新电量") { retry++ }
-                Choice("蓝牙设置") { context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }
+                if (!allowed && Build.VERSION.SDK_INT >= 31) Choice(tr("允许访问", "Allow access", "アクセスを許可"), primary = true) { permission.launch(Manifest.permission.BLUETOOTH_CONNECT) }
+                else Choice(tr("刷新电量", "Refresh battery", "バッテリーを更新")) { retry++ }
+                Choice(tr("蓝牙设置", "Bluetooth settings", "Bluetooth 設定")) { context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }
             }
         }
     }

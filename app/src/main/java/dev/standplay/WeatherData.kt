@@ -96,9 +96,17 @@ private suspend fun fetchForecast(fix: Location) = withContext(Dispatchers.IO) {
         current.getInt("is_day") == 1, LocalDateTime.parse(current.getString("time")), days, sun("sunrise"), sun("sunset"))
 }
 
-internal enum class WeatherStatus(val message: String) {
-    Permission("需要大致位置"), Locating("正在定位…"), Disabled("系统定位已关闭"),
-    NoFix("暂时无法定位"), Updating("正在获取当地天气…"), Offline("无法连接天气源"), Ready("")
+internal enum class WeatherStatus {
+    Permission, Locating, Disabled, NoFix, Updating, Offline, Ready;
+    val message: String get() = when (this) {
+        Permission -> tr("需要大致位置", "Location permission needed", "位置情報の許可が必要です")
+        Locating -> tr("正在定位…", "Locating…", "位置情報を取得中…")
+        Disabled -> tr("系统定位已关闭", "Location is off", "位置情報がオフです")
+        NoFix -> tr("暂时无法定位", "Location unavailable", "現在地を取得できません")
+        Updating -> tr("正在获取当地天气…", "Fetching local weather…", "現地の天気を取得中…")
+        Offline -> tr("无法连接天气源", "Weather source unreachable", "天気情報に接続できません")
+        Ready -> ""
+    }
 }
 internal class Weather {
     var forecast by mutableStateOf<Forecast?>(null)

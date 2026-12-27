@@ -45,7 +45,7 @@ internal fun Month(today: LocalDate, poster: Boolean = false) {
                         }
                         Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
                             if (current) Spacer(Modifier.size(d * .95f).background(highlight, CircleShape))
-                            Text(date?.dayOfMonth?.toString() ?: "日一二三四五六"[col].toString(),
+                            Text(date?.dayOfMonth?.toString() ?: weekdayHeader(col),
                                 color = ink, fontSize = fontSize, lineHeight = fontSize,
                                 fontFamily = style.font.textFamily())
                         }
@@ -65,7 +65,7 @@ internal fun Poster(now: LocalDateTime) {
         val landscape = maxWidth > maxHeight
         val inset = s * .085f
         Column(Modifier.align(Alignment.TopStart).padding(inset)) {
-            if (style.date) Label("${now.year}年${now.monthValue}月", s * .069f, accent)
+            if (style.date) Label(yearMonth(now.year, now.monthValue), s * .069f, accent)
             Label(style.clock(now), s * .071f, accent)
         }
         Box(Modifier.align(if (landscape) Alignment.CenterEnd else Alignment.BottomCenter)

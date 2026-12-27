@@ -39,6 +39,7 @@ import kotlin.math.abs
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        appLang = langOf(resources.configuration.locales[0])
         enableEdgeToEdge()
         WindowCompat.getInsetsController(window, window.decorView).apply {
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
@@ -165,6 +166,10 @@ private fun StandPlay(setDim: (Boolean) -> Unit) {
                 if (item != null) key(item.time) {
                     NoticeOverlay(item) { if (Notices.current == item) Notices.current = null }
                 }
+            }
+            androidx.compose.animation.AnimatedVisibility(!prefs.onboarded,
+                enter = fadeIn(tween(260)), exit = fadeOut(tween(260))) {
+                Onboarding { prefs.completeOnboarding() }
             }
         }
     }

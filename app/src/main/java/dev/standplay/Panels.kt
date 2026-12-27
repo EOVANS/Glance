@@ -57,7 +57,7 @@ internal fun PanelContent(panel: Panel, now: LocalDateTime, openPlayer: () -> Un
                         .clickable(enabled = interactive && (!live || media.canToggle)) {
                             if (live) media.toggle() else openPlayer()
                         }.padding(horizontal = s * .07f), verticalAlignment = Alignment.CenterVertically) {
-                        Label(if (!live) "查看" else if (media.active) "暂停" else "播放", s * .083f, fg,
+                        Label(if (!live) tr("查看", "View", "表示") else if (media.active) tr("暂停", "Pause", "一時停止") else tr("播放", "Play", "再生"), s * .083f, fg,
                             if (media.active) Icons.Rounded.Pause else Icons.Rounded.PlayArrow)
                     }
                 }
@@ -65,7 +65,7 @@ internal fun PanelContent(panel: Panel, now: LocalDateTime, openPlayer: () -> Un
             Panel.Date -> Column(Modifier.size(s * .91f), verticalArrangement = Arrangement.SpaceBetween) {
                 Row(horizontalArrangement = Arrangement.spacedBy(s * .035f)) {
                     Label(now.weekday(), s * .15f, accent)
-                    Label("${now.monthValue}月", s * .15f, fg.copy(.6f))
+                    Label(monthShort(now.monthValue), s * .15f, fg.copy(.6f))
                 }
                 Digits(now.dayOfMonth.toString(), fg, Modifier.fillMaxHeight(.86f)
                     .fillMaxWidth(if (now.dayOfMonth < 10) .5f else .96f))
@@ -84,7 +84,7 @@ internal fun PanelContent(panel: Panel, now: LocalDateTime, openPlayer: () -> Un
                         else Icon(Icons.Rounded.Face, null, Modifier.size(s * .4f), tint = Color.White)
                     }
                     Spacer(Modifier.height(s * .06f))
-                    copy(style.name, .09f, fg, 1)
+                    copy(if (style.name == "我") tr("我", "Me", "私") else style.name, .09f, fg, 1)
                 }
             }
             Panel.Tile -> Box(Modifier.size(s).border(s * .005f, fg.copy(.24f), RoundedCornerShape(17))
@@ -92,18 +92,18 @@ internal fun PanelContent(panel: Panel, now: LocalDateTime, openPlayer: () -> Un
                 if (style.battery) Label(if (charge >= 0) "$charge%" else "—", s * .05f, fg.copy(.56f))
                 if (style.date) Column(Modifier.align(Alignment.TopEnd), horizontalAlignment = Alignment.End) {
                     Label(now.weekday(), s * .06f, fg.copy(.56f))
-                    Label("${now.monthValue}月${now.dayOfMonth}日", s * .06f, fg.copy(.56f))
+                    Label(dateShort(now.monthValue, now.dayOfMonth), s * .06f, fg.copy(.56f))
                 }
                 Digits(style.clock(now), fg, Modifier.align(Alignment.BottomEnd)
                     .size(s * if (style.seconds) .72f else .49f, s * .15f))
             }
             Panel.Agenda -> Column(Modifier.size(s * .94f), verticalArrangement = Arrangement.spacedBy(s * .04f)) {
-                Label("${now.monthValue}月${now.dayOfMonth}日  ${now.weekday()}", s * .089f, accent)
-                copy(style.memo.ifBlank { "今天没有安排" }, .093f, fg, 5)
-                if (style.memo.isBlank()) copy("享受自由时间", .084f, fg.copy(.48f))
+                Label("${dateShort(now.monthValue, now.dayOfMonth)}  ${now.weekday()}", s * .089f, accent)
+                copy(style.memo.ifBlank { tr("今天没有安排", "No plans today", "今日の予定はありません") }, .093f, fg, 5)
+                if (style.memo.isBlank()) copy(tr("享受自由时间", "Enjoy your free time", "自由時間を楽しもう"), .084f, fg.copy(.48f))
             }
             Panel.Month -> Column(Modifier.size(s)) {
-                Label("${now.monthValue}月", s * .076f, accent)
+                Label(monthShort(now.monthValue), s * .076f, accent)
                 Month(now.toLocalDate())
             }
             Panel.Power -> BatteryCard(LocalBattery.current, Modifier.size(s * .96f))

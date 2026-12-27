@@ -2,6 +2,7 @@ package dev.standplay
 
 import android.content.SharedPreferences
 import android.graphics.Typeface
+import android.os.Build
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.runtime.*
@@ -12,30 +13,76 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-internal enum class Panel(val title: String) {
-    Dial("圆形表盘"), Music("音乐"), Date("日期"), Avatar("头像"), Tile("时钟卡片"),
-    Agenda("今日安排"), Month("月历"), Sign("欢迎语"), Arrow("方向时钟"), Power("电量")
+internal enum class Panel {
+    Dial, Music, Date, Avatar, Tile, Agenda, Month, Sign, Arrow, Power;
+    val title: String get() = when (this) {
+        Dial -> tr("圆形表盘", "Analog Dial", "アナログ文字盤")
+        Music -> tr("音乐", "Music", "音楽")
+        Date -> tr("日期", "Date", "日付")
+        Avatar -> tr("头像", "Avatar", "アバター")
+        Tile -> tr("时钟卡片", "Clock Card", "時計カード")
+        Agenda -> tr("今日安排", "Today", "今日の予定")
+        Month -> tr("月历", "Calendar", "カレンダー")
+        Sign -> tr("欢迎语", "Greeting", "ウェルカム")
+        Arrow -> tr("方向时钟", "Direction", "方向時計")
+        Power -> tr("电量", "Battery", "バッテリー")
+    }
 }
 
-internal enum class Face(val title: String, val left: Panel? = null, val right: Panel? = null) {
-    Digital("数字时钟"), Music("指针音乐", Panel.Dial, Panel.Music),
-    Profile("日期头像", Panel.Date, Panel.Avatar), Agenda("今日日程", Panel.Tile, Panel.Agenda),
-    Poster("叠印月历"), Dial("全屏表盘"), Transit("城市路牌", Panel.Sign, Panel.Arrow),
-    Calendar("双栏月历", Panel.Date, Panel.Month), Ocean("深海蓝"), Night("暗夜红")
+internal enum class Face(val left: Panel? = null, val right: Panel? = null) {
+    Digital, Music(Panel.Dial, Panel.Music),
+    Profile(Panel.Date, Panel.Avatar), Agenda(Panel.Tile, Panel.Agenda),
+    Poster, Dial, Transit(Panel.Sign, Panel.Arrow),
+    Calendar(Panel.Date, Panel.Month), Ocean, Night;
+    val title: String get() = when (this) {
+        Digital -> tr("数字时钟", "Digital Clock", "デジタル時計")
+        Music -> tr("指针个性", "Analog Style", "アナログ個性")
+        Profile -> tr("日期头像", "Date & Avatar", "日付とアバター")
+        Agenda -> tr("今日日程", "Daily Agenda", "今日の日程")
+        Poster -> tr("叠印月历", "Overlay Calendar", "重ねカレンダー")
+        Dial -> tr("全屏表盘", "Full Dial", "フル文字盤")
+        Transit -> tr("城市路牌", "City Sign", "街の案内板")
+        Calendar -> tr("双栏月历", "Dual Calendar", "2列カレンダー")
+        Ocean -> tr("深海蓝", "Deep Ocean", "ディープブルー")
+        Night -> tr("暗夜红", "Night Red", "ナイトレッド")
+    }
 }
 
-internal enum class Letter(val title: String, val family: String, val style: Int) {
-    Bold("粗黑", "sans-serif-black", 0), Serif("衬线", "serif", 1),
-    Narrow("窄体", "sans-serif-condensed", 1), Mono("等宽", "monospace", 1),
-    Light("细体", "sans-serif-light", 0), Segment("数码", "sans-serif", 1);
+internal enum class Letter(val family: String, val style: Int, val weight: Int, val fallback: String = "sans-serif") {
+    Bold("sans-serif-black", 0, 900), Serif("serif", 1, 700, "serif"),
+    Narrow("sans-serif-condensed", 1, 600), Mono("monospace", 1, 700),
+    Light("sans-serif-light", 0, 300), Segment("sans-serif", 1, 700);
+    val title: String get() = when (this) {
+        Bold -> tr("粗黑", "Black", "極太")
+        Serif -> tr("衬线", "Serif", "セリフ")
+        Narrow -> tr("窄体", "Narrow", "コンデンス")
+        Mono -> tr("等宽", "Mono", "等幅")
+        Light -> tr("细体", "Light", "細字")
+        Segment -> tr("数码", "Segment", "デジタル")
+    }
     @Composable
     fun resolve(): Typeface {
         val res = LocalContext.current.resources
         return remember(this, res) {
-            when (this) {
-                Bold -> res.getFont(R.font.archivoblack)
-                Serif -> res.getFont(R.font.dmserifdisplay)
-                Narrow -> res.getFont(R.font.barlowcondensed)
+            val resource = when (this) {
+                Bold -> R.font.archivoblack
+                Serif -> R.font.dmserifdisplay
+                Narrow -> R.font.barlowcondensed
+                else -> 0
+            }
+            when {
+                // 内置拉丁字库缺少汉字时，按对应字重回退到系统中文字体，避免中英文字重不一致
+                resource != 0 && Build.VERSION.SDK_INT >= 29 -> runCatching {
+                    val base = android.graphics.fonts.FontFamily.Builder(
+                        android.graphics.fonts.Font.Builder(res, resource).setWeight(weight).build()
+                    ).build()
+                    Typeface.CustomFallbackBuilder(base)
+                        .setStyle(android.graphics.fonts.FontStyle(weight, android.graphics.fonts.FontStyle.FONT_SLANT_UPRIGHT))
+                        .setSystemFallback(fallback)
+                        .build()
+                }.getOrNull() ?: res.getFont(resource)
+                resource != 0 -> res.getFont(resource)
+                Build.VERSION.SDK_INT >= 28 -> Typeface.create(Typeface.create(family, Typeface.NORMAL), weight, false)
                 else -> Typeface.create(family, style)
             }
         }
@@ -90,8 +137,15 @@ internal data class Style(
     }
 }
 
-internal enum class AlbumPosition(val title: String) {
-    BottomEnd("右下"), BottomStart("左下"), TopEnd("右上"), TopStart("左上"), Center("居中")
+internal enum class AlbumPosition {
+    BottomEnd, BottomStart, TopEnd, TopStart, Center;
+    val title: String get() = when (this) {
+        BottomEnd -> tr("右下", "Bottom right", "右下")
+        BottomStart -> tr("左下", "Bottom left", "左下")
+        TopEnd -> tr("右上", "Top right", "右上")
+        TopStart -> tr("左上", "Top left", "左上")
+        Center -> tr("居中", "Center", "中央")
+    }
 }
 
 internal data class AlbumStyle(
@@ -128,6 +182,12 @@ internal class Preferences(private val store: SharedPreferences) {
     fun toggleNotices() { notices = !notices; store.edit { putBoolean("notices", notices) } }
     fun toggleHush() { hush = !hush; store.edit { putBoolean("hush", hush) } }
     fun toggleDetails() { details = !details; store.edit { putBoolean("details", details) } }
+    var onboarded by mutableStateOf(store.getBoolean("onboarded", false))
+        private set
+    fun completeOnboarding() {
+        onboarded = true
+        store.edit { putBoolean("onboarded", true) }
+    }
 
     private val initialDeleted = store.getStringSet("deleted", emptySet()).orEmpty()
         .mapNotNull { n -> Face.entries.firstOrNull { it.name == n } }.toSet()
@@ -154,6 +214,14 @@ internal class Preferences(private val store: SharedPreferences) {
         if (deleted.isEmpty()) return
         deleted = emptySet()
         store.edit { remove("deleted") }
+    }
+    fun add(face: Face): Boolean {
+        if (face !in deleted) return false
+        deleted = deleted - face
+        store.edit {
+            if (deleted.isEmpty()) remove("deleted") else putStringSet("deleted", deleted.map { it.name }.toSet())
+        }
+        return true
     }
     private val styles = mutableStateMapOf<Face, Style>()
     init {
