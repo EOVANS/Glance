@@ -1,12 +1,13 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Glenten — 让旧屏幕重新走时</title>
-<meta name="description" content="Glenten 是一支常亮时钟。把闲置的手机与平板变成桌角的一扇窗：十种表盘、天气与音乐，安静地亮着，从不打扰。">
+<title>Glance — an always-on clock for old screens</title>
+<meta name="description" content="Glance turns a spare phone or tablet into a full-screen clock. Twenty-seven faces, live weather, now-playing and a photo album — built with Jetpack Compose for Android.">
 <meta name="theme-color" content="#F2EFE5">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%231B4A2E'/><circle cx='16' cy='16' r='9' fill='none' stroke='%23F6F3E8' stroke-width='2'/><path d='M16 11v5.5l3.5 2' fill='none' stroke='%23F6F3E8' stroke-width='2' stroke-linecap='round'/></svg>">
+<link rel="icon" href="assets/icon.png">
+<link rel="apple-touch-icon" href="assets/icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@1,6..72,300..500&family=Schibsted+Grotesk:wght@400..900&display=swap" rel="stylesheet">
@@ -37,10 +38,10 @@
     margin:0;
     background:var(--paper);
     color:var(--ink);
-    font-family:"Schibsted Grotesk",-apple-system,"Helvetica Neue","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    font-family:"Schibsted Grotesk",-apple-system,"Helvetica Neue","PingFang SC",sans-serif;
     font-size:17px;
-    line-height:1.6;
-    letter-spacing:-.005em;
+    line-height:1.62;
+    letter-spacing:-.006em;
     overflow-x:clip;
     -webkit-font-smoothing:antialiased;
   }
@@ -59,15 +60,10 @@
 
   .wrap{width:100%;max-width:var(--max);margin-inline:auto;padding-inline:var(--pad)}
 
-  /* ---------- type helpers ---------- */
+  /* ---------- type ---------- */
   .mono{font-family:var(--mono);font-size:10.5px;font-weight:500;letter-spacing:.2em;text-transform:uppercase}
-  h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.042em;line-height:.94}
-  h1 em,h2 em,.serif{
-    font-family:"Newsreader",Georgia,serif;
-    font-style:italic;
-    font-weight:400;
-    letter-spacing:-.02em;
-  }
+  h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.04em;line-height:.94}
+  h1 em,h2 em,.serif{font-family:"Newsreader",Georgia,serif;font-style:italic;font-weight:400;letter-spacing:-.022em}
 
   /* ---------- nav ---------- */
   .nav{
@@ -82,7 +78,7 @@
     border-bottom-color:var(--line);
   }
   .nav__in{display:flex;align-items:center;justify-content:space-between;gap:26px;height:72px}
-  .brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none;font-weight:700;font-size:21px;letter-spacing:-.035em}
+  .brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none;font-weight:700;font-size:21px;letter-spacing:-.04em}
   .brand svg{width:22px;height:22px;flex:none}
   .brand svg .h{transform-origin:16px 16px;animation:sweep 12s linear infinite}
   @keyframes sweep{to{transform:rotate(360deg)}}
@@ -105,7 +101,7 @@
     display:inline-flex;align-items:center;gap:10px;
     padding:14px 24px;border-radius:999px;
     background:var(--forest);color:var(--cream);border:1px solid var(--forest);
-    font-size:14.5px;font-weight:500;letter-spacing:0;text-decoration:none;
+    font-size:14.5px;font-weight:500;letter-spacing:-.005em;text-decoration:none;
     cursor:pointer;
     transition:background .4s var(--ease),transform .4s var(--ease),box-shadow .4s var(--ease),color .3s;
   }
@@ -121,7 +117,7 @@
   .btn--lg{padding:19px 30px;font-size:15.5px}
 
   /* ---------- hero ---------- */
-  .hero{position:relative;padding-top:clamp(34px,4.6vw,64px);padding-bottom:clamp(46px,6vw,84px);overflow:hidden}
+  .hero{position:relative;padding-top:clamp(34px,4.4vw,60px);padding-bottom:clamp(46px,6vw,84px);overflow:hidden}
   .hero::before{
     content:"";position:absolute;inset:-20% -10% auto -10%;height:120%;
     background:radial-gradient(52vw 42vw at var(--mx,72%) var(--my,12%),rgba(27,74,46,.10),transparent 68%);
@@ -129,14 +125,14 @@
   }
   .hero__grid{
     position:relative;display:grid;
-    grid-template-columns:minmax(0,.97fr) minmax(0,1.03fr);
-    gap:clamp(30px,4.4vw,64px);align-items:center;
+    grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);
+    gap:clamp(30px,4.2vw,60px);align-items:center;
   }
 
   .eyebrow{
     display:inline-flex;align-items:center;gap:9px;
-    margin:0 0 clamp(20px,2.6vw,30px);
-    font-family:var(--mono);font-size:10px;font-weight:500;letter-spacing:.22em;text-transform:uppercase;
+    margin:0 0 clamp(20px,2.4vw,28px);
+    font-family:var(--mono);font-size:10px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;
     color:var(--ink-70);
   }
   .eyebrow i{
@@ -146,28 +142,29 @@
   }
   @keyframes pulse{50%{box-shadow:0 0 0 7px rgba(222,83,64,0)}}
 
-  h1{font-size:clamp(3.3rem,7.1vw,7rem);font-weight:700}
-  h1 em{color:var(--forest);padding-right:.06em}
-  h1 .line{display:block;overflow:hidden;padding-bottom:.04em}
+  h1{font-size:clamp(2.85rem,7.4vw,6.6rem);font-weight:700;line-height:.9}
+  h1 em{color:var(--forest);padding-right:.04em}
+  h1 .line{display:block;overflow:hidden;padding-bottom:.045em}
   h1 .line>span{display:block;transform:translateY(108%)}
 
   .lede{
-    margin:clamp(22px,2.8vw,32px) 0 0;max-width:40ch;
-    font-size:clamp(15.5px,1.16vw,17.5px);line-height:1.72;color:var(--ink-70);
+    margin:clamp(22px,2.6vw,30px) 0 0;max-width:40ch;
+    font-size:clamp(15.5px,1.12vw,17px);line-height:1.7;color:var(--ink-70);
+    text-wrap:pretty;
   }
   .lede b{color:var(--ink);font-weight:600}
 
-  .hero__actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:clamp(26px,3.2vw,38px)}
+  .hero__actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:clamp(26px,3vw,36px)}
 
   .hero__meta{
     display:grid;grid-template-columns:repeat(3,auto);justify-content:start;
-    gap:0;margin:clamp(34px,4.4vw,52px) 0 0;padding:16px 0 0;
+    gap:0;margin:clamp(34px,4.2vw,50px) 0 0;padding:16px 0 0;
     border-top:1px solid var(--line);list-style:none;
   }
   .hero__meta li{padding-right:clamp(20px,3vw,46px);margin-right:clamp(20px,3vw,46px);border-right:1px solid var(--line)}
   .hero__meta li:last-child{border-right:0;margin-right:0;padding-right:0}
-  .hero__meta .k{display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-45);margin-bottom:5px}
-  .hero__meta .v{font-size:13.5px;font-weight:500}
+  .hero__meta .k{display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-45);margin-bottom:5px}
+  .hero__meta .v{font-size:13.5px;font-weight:500;letter-spacing:-.01em}
 
   /* device */
   .stage{position:relative}
@@ -200,10 +197,10 @@
   }
   .screen__cap{
     display:flex;align-items:baseline;justify-content:space-between;gap:16px;
-    margin-top:16px;font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-45);
+    margin-top:16px;font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-45);
   }
   .screen__cap b{color:var(--forest);font-weight:500}
-  .screen__cap .hint{text-transform:none;letter-spacing:.02em;font-family:inherit;font-size:11.5px}
+  .screen__cap .hint{text-transform:none;letter-spacing:.01em;font-family:inherit;font-size:11.5px}
 
   .swatches{display:flex;flex-wrap:wrap;gap:7px;margin-top:16px}
   .swatch{
@@ -222,15 +219,10 @@
   .swatch:focus-visible{outline:2px solid var(--forest);outline-offset:3px}
 
   /* ---------- marquee ---------- */
-  .marquee{
-    position:relative;overflow:hidden;background:var(--forest);color:var(--cream);
-    border-block:1px solid rgba(12,33,20,.5);
-  }
-  .marquee__track{display:flex;width:max-content;animation:slide 44s linear infinite}
-  .marquee__seg{display:flex;align-items:center;gap:clamp(26px,3.4vw,52px);padding:15px clamp(13px,1.7vw,26px)}
-  .marquee__seg span{
-    font-size:clamp(11px,1.05vw,12.5px);font-weight:500;letter-spacing:.26em;text-transform:uppercase;white-space:nowrap;
-  }
+  .marquee{position:relative;overflow:hidden;background:var(--forest);color:var(--cream);border-block:1px solid rgba(12,33,20,.5)}
+  .marquee__track{display:flex;width:max-content;animation:slide 46s linear infinite}
+  .marquee__seg{display:flex;align-items:center;gap:clamp(24px,3.2vw,50px);padding:15px clamp(12px,1.6vw,25px)}
+  .marquee__seg span{font-size:clamp(10.5px,1vw,12px);font-weight:500;letter-spacing:.28em;text-transform:uppercase;white-space:nowrap}
   .marquee__seg i{width:5px;height:5px;border-radius:50%;background:var(--moss);flex:none;opacity:.7}
   @keyframes slide{to{transform:translateX(-50%)}}
 
@@ -241,32 +233,32 @@
     display:flex;align-items:baseline;gap:14px;
     padding-bottom:16px;margin-bottom:clamp(30px,4.4vw,60px);
     border-bottom:1px solid var(--line);
-    font-family:var(--mono);font-size:10.5px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-45);
+    font-family:var(--mono);font-size:10.5px;font-weight:500;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-45);
   }
   .sec-head b{color:var(--forest);font-weight:500}
   .sec-head .sp{flex:1}
 
   /* why */
-  .why{display:grid;grid-template-columns:minmax(0,.84fr) minmax(0,1.16fr);gap:clamp(32px,5.5vw,92px)}
+  .why{display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);gap:clamp(32px,5.5vw,90px)}
   .why__head{position:sticky;top:104px;align-self:start}
-  .why__head h2{font-size:clamp(1.95rem,3.5vw,3.15rem);line-height:.98}
+  .why__head h2{font-size:clamp(1.9rem,3.2vw,2.9rem);line-height:1}
   .why__head h2 em{color:var(--forest)}
-  .why__head p{margin:20px 0 0;max-width:30ch;color:var(--ink-70);font-size:15px;line-height:1.72}
+  .why__head p{margin:20px 0 0;max-width:32ch;color:var(--ink-70);font-size:15px;line-height:1.68}
 
   .feature{
     display:grid;grid-template-columns:42px minmax(0,1fr);gap:0 18px;
-    padding:clamp(20px,2.4vw,28px) 0;border-top:1px solid var(--line);
+    padding:clamp(20px,2.3vw,27px) 0;border-top:1px solid var(--line);
   }
   .feature:last-child{border-bottom:1px solid var(--line)}
   .feature .fnum{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--forest);padding-top:7px}
-  .feature h3{font-size:clamp(1.05rem,1.35vw,1.22rem);font-weight:600;letter-spacing:-.018em;line-height:1.3;margin-bottom:8px}
-  .feature p{margin:0;max-width:48ch;color:var(--ink-70);font-size:15px;line-height:1.68}
+  .feature h3{font-size:clamp(1.02rem,1.3vw,1.16rem);font-weight:600;letter-spacing:-.02em;line-height:1.32;margin-bottom:7px}
+  .feature p{margin:0;max-width:50ch;color:var(--ink-70);font-size:14.8px;line-height:1.66}
 
   /* faces */
   .faces__top{display:flex;align-items:flex-end;justify-content:space-between;gap:32px;margin-bottom:clamp(26px,3.4vw,42px);flex-wrap:wrap}
-  .faces__top h2{font-size:clamp(1.9rem,3.6vw,3.2rem);max-width:20ch}
+  .faces__top h2{font-size:clamp(1.9rem,3.5vw,3.1rem);max-width:22ch}
   .faces__top h2 em{color:var(--forest)}
-  .faces__top p{margin:0;max-width:30ch;font-size:14.5px;color:var(--ink-70);line-height:1.7}
+  .faces__top p{margin:0;max-width:32ch;font-size:14.5px;color:var(--ink-70);line-height:1.66}
 
   .faces__grid{display:grid;grid-template-columns:repeat(6,1fr);gap:clamp(18px,2vw,30px) clamp(8px,1vw,14px)}
   .face{display:block;margin:0}
@@ -283,12 +275,12 @@
   .face figcaption{
     display:flex;align-items:baseline;justify-content:space-between;gap:10px;
     padding:9px 2px 0;color:var(--ink-45);
-    font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;
+    font-family:var(--mono);font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;
     transition:color .35s;
   }
   .face figcaption b{font-weight:500;color:var(--ink);transition:color .35s}
   .face:hover figcaption b{color:var(--forest)}
-  .face figcaption em{font-style:normal;letter-spacing:.06em;text-transform:none}
+  .face figcaption em{font-style:normal;letter-spacing:.05em;text-transform:none}
   .s2{grid-column:span 2}
   .s3{grid-column:span 3}
 
@@ -306,7 +298,7 @@
   .now__foot{
     display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;
     margin-top:clamp(16px,2.2vw,28px);padding-top:16px;border-top:1px solid var(--line);
-    font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-45);
+    font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-45);
   }
   .now__foot .live{color:var(--forest)}
 
@@ -320,11 +312,11 @@
   .download .sec-head{border-bottom-color:rgba(246,243,232,.22);color:rgba(246,243,232,.55)}
   .download .sec-head b{color:var(--moss)}
   .dl{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(34px,5vw,84px);align-items:start}
-  .dl h2{font-size:clamp(2.2rem,4.6vw,4rem);line-height:.96}
+  .dl h2{font-size:clamp(2.1rem,4.2vw,3.7rem);line-height:.98}
   .dl h2 em{color:var(--moss)}
-  .dl__note{margin:22px 0 0;max-width:34ch;font-size:15px;line-height:1.72;color:rgba(246,243,232,.72)}
+  .dl__note{margin:22px 0 0;max-width:36ch;font-size:15px;line-height:1.68;color:rgba(246,243,232,.72)}
   .dl__cta{display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin-top:clamp(26px,3.2vw,38px)}
-  .dl__cta .tag{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:rgba(246,243,232,.5)}
+  .dl__cta .tag{font-family:var(--mono);font-size:10px;letter-spacing:.15em;text-transform:none;color:rgba(246,243,232,.55)}
 
   .dl__list{border-top:1px solid rgba(246,243,232,.22)}
   .dl__row{
@@ -336,30 +328,30 @@
   .dl__row:hover{background:rgba(246,243,232,.07);padding-inline:14px}
   .dl__name{font-size:15.5px;font-weight:500;line-height:1.35}
   .dl__name small{display:block;margin-top:3px;font-size:12.5px;font-weight:400;color:rgba(246,243,232,.55);letter-spacing:0}
-  .dl__size{font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:rgba(246,243,232,.62)}
+  .dl__size{font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:rgba(246,243,232,.62)}
   .dl__arrow{justify-self:end;color:var(--moss);transition:transform .38s var(--ease)}
   .dl__row:hover .dl__arrow{transform:translateY(3px)}
   .dl__fine{
     margin-top:clamp(28px,3.6vw,44px);padding-top:16px;border-top:1px solid rgba(246,243,232,.22);
     display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;
-    font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:rgba(246,243,232,.56);
+    font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:rgba(246,243,232,.56);
   }
 
   /* footer */
   .footer{background:var(--forest-2);color:var(--cream);padding-top:clamp(44px,5.4vw,72px);overflow:hidden}
-  .foot__top{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:clamp(24px,4vw,56px);padding-bottom:clamp(40px,5vw,64px)}
-  .foot__brand p{margin:14px 0 0;max-width:26ch;font-size:13.5px;line-height:1.7;color:rgba(246,243,232,.55)}
-  .foot__col h4{margin:0 0 14px;font-family:var(--mono);font-size:9.5px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:rgba(246,243,232,.4)}
+  .foot__top{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:clamp(24px,4vw,56px);padding-bottom:clamp(40px,5vw,64px)}
+  .foot__brand p{margin:14px 0 0;max-width:28ch;font-size:13.5px;line-height:1.66;color:rgba(246,243,232,.55)}
+  .foot__col h4{margin:0 0 14px;font-family:var(--mono);font-size:9.5px;font-weight:500;letter-spacing:.18em;text-transform:uppercase;color:rgba(246,243,232,.4)}
   .foot__col a{display:block;padding:5px 0;font-size:13.5px;text-decoration:none;color:rgba(246,243,232,.78);transition:color .3s,transform .3s var(--ease)}
   .foot__col a:hover{color:var(--cream);transform:translateX(3px)}
   .foot__word{
-    font-size:clamp(4.6rem,20.5vw,19rem);font-weight:800;letter-spacing:-.062em;line-height:.72;
+    font-size:clamp(4.6rem,21.5vw,20rem);font-weight:800;letter-spacing:-.062em;line-height:.72;
     margin:0 0 -.13em;white-space:nowrap;color:var(--cream);opacity:.95;
   }
   .foot__bottom{
     display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
     padding:14px 0 18px;border-top:1px solid rgba(246,243,232,.16);
-    font-family:var(--mono);font-size:9.5px;letter-spacing:.15em;text-transform:uppercase;color:rgba(246,243,232,.42);
+    font-family:var(--mono);font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;color:rgba(246,243,232,.42);
     position:relative;z-index:2;background:var(--forest-2);
   }
 
@@ -369,7 +361,7 @@
     display:flex;align-items:center;gap:10px;
     padding:13px 20px;border-radius:999px;
     background:var(--ink);color:var(--cream);
-    font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;
+    font-family:var(--mono);font-size:10.5px;letter-spacing:.11em;text-transform:uppercase;
     box-shadow:0 24px 48px -24px rgba(0,0,0,.6);
     opacity:0;transform:translate(-50%,16px);pointer-events:none;
     transition:opacity .4s var(--ease),transform .4s var(--ease);
@@ -394,7 +386,6 @@
     .nav__links{display:none}
     .faces__grid{grid-template-columns:repeat(2,1fr)}
     .s2,.s3{grid-column:span 1}
-    .faces__grid .face:nth-child(1),.faces__grid .face:nth-child(2){grid-column:span 1}
   }
   @media (max-width:640px){
     body{font-size:16px}
@@ -402,6 +393,7 @@
     .hero__meta li{padding-right:20px;margin-right:20px}
     .hero__meta li:nth-child(2){border-right:0}
     .now__clock{font-size:clamp(3.4rem,19vw,6rem)}
+    .face figcaption{font-size:8.5px;letter-spacing:.08em;gap:6px}
     .foot__top{grid-template-columns:1fr 1fr}
     .foot__bottom{font-size:8.5px;letter-spacing:.1em}
   }
@@ -418,23 +410,19 @@
 
 <header class="nav" id="nav">
   <div class="wrap nav__in">
-    <a class="brand" href="#top" aria-label="Glenten 首页">
-      <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
-        <circle cx="16" cy="16" r="11.2" stroke="#1B4A2E" stroke-width="1.6"/>
-        <g class="h"><path d="M16 8.6V16l4.6 2.9" stroke="#1B4A2E" stroke-width="1.6" stroke-linecap="round"/></g>
-        <circle cx="16" cy="16" r="1.5" fill="#1B4A2E"/>
-      </svg>
-      Glenten
+    <a class="brand" href="#top" aria-label="Glance home">
+      <img src="assets/icon.png" alt="" width="26" height="26" style="width:26px;height:26px">
+      Glance
     </a>
-    <nav class="nav__links" aria-label="主导航">
-      <a href="#why">为什么</a>
-      <a href="#faces">表盘</a>
-      <a href="#now">现在</a>
-      <a href="#download">下载</a>
+    <nav class="nav__links" aria-label="Primary">
+      <a href="#why">Why</a>
+      <a href="#faces">Faces</a>
+      <a href="#now">Now</a>
+      <a href="#download">Download</a>
     </nav>
     <div class="nav__right">
-      <span class="ver">v2.1</span>
-      <a class="btn btn--sm" href="#download">下载</a>
+      <span class="ver">v1.4</span>
+      <a class="btn btn--sm" href="#download">Download</a>
     </div>
   </div>
 </header>
@@ -445,26 +433,27 @@
   <section class="hero">
     <div class="wrap hero__grid">
       <div class="hero__copy">
-        <p class="eyebrow"><i></i>常亮时钟 · 免费 · 无广告</p>
+        <p class="eyebrow"><i></i>Android always-on clock · free · no ads</p>
         <h1>
-          <span class="line"><span style="animation:rise 1.15s var(--ease) .12s both">让旧屏幕</span></span>
-          <span class="line"><span style="animation:rise 1.15s var(--ease) .22s both">重新<em>走时</em>。</span></span>
+          <span class="line"><span style="animation:rise 1.15s var(--ease) .12s both">Old screens</span></span>
+          <span class="line"><span style="animation:rise 1.15s var(--ease) .22s both">keep <em>time</em>.</span></span>
         </h1>
         <p class="lede">
-          Glenten 是一支常亮时钟。它把抽屉里的手机与平板变成桌角的一扇窗——
-          十种排版，天气与正在播放的歌，<b>安静地亮着，从不打扰</b>。
+          Glance turns the phone in your drawer into a full-screen clock for the corner of a room —
+          twenty-seven faces, live weather, whatever is playing.
+          <b>It stays lit, and stays out of the way.</b>
         </p>
         <div class="hero__actions">
           <a class="btn" href="#download">
-            下载 Android 版
+            Download for Android
             <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h9M8.5 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </a>
-          <a class="btn btn--ghost" href="#faces">看十种表盘</a>
+          <a class="btn btn--ghost" href="#faces">See the faces</a>
         </div>
         <ul class="hero__meta">
-          <li><span class="k">平台</span><span class="v">Android 8.0+</span></li>
-          <li><span class="k">体积</span><span class="v">4.8 MB</span></li>
-          <li><span class="k">价格</span><span class="v">永久免费</span></li>
+          <li><span class="k">Platform</span><span class="v">Android 12+</span></li>
+          <li><span class="k">Size</span><span class="v">8.0 MB</span></li>
+          <li><span class="k">Price</span><span class="v">Free forever</span></li>
         </ul>
       </div>
 
@@ -472,17 +461,17 @@
         <figure class="screen">
           <div class="screen__frame">
             <div class="screen__inner">
-              <img id="faceImg" src="assets/face-01.jpg" alt="Glenten 暮色表盘" width="2000" height="1200" fetchpriority="high">
+              <img id="faceImg" src="assets/face-01.jpg" alt="Glance dusk clock face" width="2000" height="1200" fetchpriority="high">
               <div class="screen__glare" aria-hidden="true"></div>
             </div>
             <span class="screen__dot" aria-hidden="true"></span>
           </div>
           <figcaption class="screen__cap">
-            <span><b id="capNum">01</b> — <span id="capName">暮色</span></span>
-            <span class="hint" id="capDesc">渐变底色 / 大号时间</span>
+            <span><b id="capNum">01</b> — <span id="capName">Dusk</span></span>
+            <span class="hint" id="capDesc">Gradient backdrop</span>
           </figcaption>
         </figure>
-        <div class="swatches" id="swatches" role="group" aria-label="选择表盘"></div>
+        <div class="swatches" id="swatches" role="group" aria-label="Choose a clock face"></div>
       </div>
     </div>
   </section>
@@ -495,39 +484,39 @@
   <!-- ============ WHY ============ -->
   <section class="sec" id="why">
     <div class="wrap">
-      <div class="sec-head rv"><b>02</b><span>为什么是时钟</span><span class="sp"></span><span>Glenten / 设计原则</span></div>
+      <div class="sec-head rv"><b>02</b><span>Why</span><span class="sp"></span><span>Design notes</span></div>
       <div class="why">
         <div class="why__head rv">
-          <h2>四件小事。<br>让屏幕<em>安静地<br>有用。</em></h2>
-          <p>我们删掉了通知、图标与一切会发光的东西，只留下时间——和一点关于今天的线索。</p>
+          <h2>Four small<br>decisions.<br>A screen that<br>stays <em>quiet</em>.</h2>
+          <p>No launcher, no feed, no badges. Everything that isn’t time was removed on purpose.</p>
         </div>
         <div class="why__list">
           <article class="feature rv" style="--d:.02s">
             <span class="fnum">01</span>
             <div>
-              <h3>常亮，但不刺眼</h3>
-              <p>OLED 屏幕上只点亮数字本身，一整夜的耗电低于 3%。亮度随环境光缓缓变化，凌晨三点不会把你叫醒。</p>
+              <h3>Always on, never glaring</h3>
+              <p>The screen never sleeps. Between 22:00 and 07:00 the window dims to 9%, and day and night each remember their own face — so 3 a.m. never looks like noon.</p>
             </div>
           </article>
           <article class="feature rv" style="--d:.06s">
             <span class="fnum">02</span>
             <div>
-              <h3>十种表盘，一种语气</h3>
-              <p>从瑞士网格到高对比衬线，从日历到正在播放。长按任意表盘即可收藏，切换时不会有一次闪白。</p>
+              <h3>Twenty-seven faces, one editor</h3>
+              <p>Nineteen built-in layouts plus eight drawn live in real time. Style, colour, typeface and widgets are saved per face: seven typefaces, ten palettes, or a palette you mix yourself.</p>
             </div>
           </article>
           <article class="feature rv" style="--d:.1s">
             <span class="fnum">03</span>
             <div>
-              <h3>天气、日历与歌</h3>
-              <p>温度、湿度、今日日程、正在播放的专辑封面——都在余光里，不必点亮手机，也不必解锁。</p>
+              <h3>The room, at the edge of your eye</h3>
+              <p>Swipe up for weather, down for the media player, sideways for the album. Forecasts arrive from Open-Meteo every fifteen minutes; album art tints the whole background.</p>
             </div>
           </article>
           <article class="feature rv" style="--d:.14s">
             <span class="fnum">04</span>
             <div>
-              <h3>旧设备，第二人生</h3>
-              <p>抽屉里的那台平板，插上电源就是一座桌面钟。横竖屏自适应，永不自动锁屏，落后两代也跑得动。</p>
+              <h3>Built for the hardware you forgot</h3>
+              <p>Landscape or portrait, a legacy build for Android 8.0, media sessions instead of a bundled player. Notifications and recordings are never stored or uploaded.</p>
             </div>
           </article>
         </div>
@@ -538,22 +527,22 @@
   <!-- ============ FACES ============ -->
   <section class="sec sec--tint" id="faces">
     <div class="wrap">
-      <div class="sec-head rv"><b>03</b><span>表盘</span><span class="sp"></span><span>共 10 种 / 持续增加</span></div>
+      <div class="sec-head rv"><b>03</b><span>Faces</span><span class="sp"></span><span>27 built in · ten below</span></div>
       <div class="faces__top rv">
-        <h2>十种排版，<br>同一个<em>时间</em>。</h2>
-        <p>每一种表盘都由一套真实的网格与字阶推出来，不是滤镜。悬停查看名字。</p>
+        <h2>Twenty-seven faces.<br>One <em>time</em>.</h2>
+        <p>Every layout is drawn from a real grid and type scale — never a filter. Ten of them, in landscape.</p>
       </div>
       <div class="faces__grid">
-        <figure class="face s2 rv" style="--d:.02s"><div class="face__img"><img src="assets/face-01.jpg" alt="暮色表盘" loading="lazy" width="2000" height="1200"></div><figcaption><b>01 暮色</b><em>渐变</em></figcaption></figure>
-        <figure class="face s2 rv" style="--d:.05s"><div class="face__img"><img src="assets/face-02.jpg" alt="赤陶表盘" loading="lazy" width="2000" height="1200"></div><figcaption><b>02 赤陶</b><em>超粗数字</em></figcaption></figure>
-        <figure class="face s2 rv" style="--d:.08s"><div class="face__img"><img src="assets/face-03.jpg" alt="钴蓝表盘" loading="lazy" width="2000" height="1200"></div><figcaption><b>03 钴蓝</b><em>单色</em></figcaption></figure>
-        <figure class="face s3 rv" style="--d:.02s"><div class="face__img"><img src="assets/face-04.jpg" alt="日历表盘" loading="lazy" width="2000" height="1200"></div><figcaption><b>04 日历</b><em>月份网格</em></figcaption></figure>
-        <figure class="face s3 rv" style="--d:.06s"><div class="face__img"><img src="assets/face-05.jpg" alt="门牌表盘" loading="lazy" width="2000" height="1200"></div><figcaption><b>05 门牌</b><em>欢迎页</em></figcaption></figure>
-        <figure class="face s3 rv" style="--d:.02s"><div class="face__img"><img src="assets/face-06.jpg" alt="表盘表盘" loading="lazy" width="2000" height="1200"></div><figcaption><b>06 表盘</b><em>指针</em></figcaption></figure>
-        <figure class="face s3 rv" style="--d:.06s"><div class="face__img"><img src="assets/face-07.jpg" alt="衬线表盘" loading="lazy" width="2000" height="1200"></div><figcaption><b>07 衬线</b><em>高对比</em></figcaption></figure>
-        <figure class="face s2 rv" style="--d:.02s"><div class="face__img"><img src="assets/face-08.jpg" alt="天气表盘" loading="lazy" width="2000" height="1200"></div><figcaption><b>08 天气</b><em>七日预报</em></figcaption></figure>
-        <figure class="face s2 rv" style="--d:.05s"><div class="face__img"><img src="assets/face-09.jpg" alt="唱片表盘" loading="lazy" width="2000" height="1200"></div><figcaption><b>09 唱片</b><em>正在播放</em></figcaption></figure>
-        <figure class="face s2 rv" style="--d:.08s"><div class="face__img"><img src="assets/face-10.jpg" alt="颜料表盘" loading="lazy" width="2000" height="1200"></div><figcaption><b>10 颜料</b><em>笔触</em></figcaption></figure>
+        <figure class="face s2 rv" style="--d:.02s"><div class="face__img"><img src="assets/face-01.jpg" alt="Dusk clock face" loading="lazy" width="2000" height="1200"></div><figcaption><b>01 Dusk</b><em>Gradient</em></figcaption></figure>
+        <figure class="face s2 rv" style="--d:.05s"><div class="face__img"><img src="assets/face-02.jpg" alt="Terracotta clock face" loading="lazy" width="2000" height="1200"></div><figcaption><b>02 Terracotta</b><em>Ultra-bold</em></figcaption></figure>
+        <figure class="face s2 rv" style="--d:.08s"><div class="face__img"><img src="assets/face-03.jpg" alt="Cobalt clock face" loading="lazy" width="2000" height="1200"></div><figcaption><b>03 Cobalt</b><em>Monochrome</em></figcaption></figure>
+        <figure class="face s3 rv" style="--d:.02s"><div class="face__img"><img src="assets/face-04.jpg" alt="Calendar clock face" loading="lazy" width="2000" height="1200"></div><figcaption><b>04 Calendar</b><em>Month grid</em></figcaption></figure>
+        <figure class="face s3 rv" style="--d:.06s"><div class="face__img"><img src="assets/face-05.jpg" alt="Doorplate home screen" loading="lazy" width="2000" height="1200"></div><figcaption><b>05 Doorplate</b><em>Home screen</em></figcaption></figure>
+        <figure class="face s3 rv" style="--d:.02s"><div class="face__img"><img src="assets/face-06.jpg" alt="Analog dial clock face" loading="lazy" width="2000" height="1200"></div><figcaption><b>06 Dial</b><em>Analog hands</em></figcaption></figure>
+        <figure class="face s3 rv" style="--d:.06s"><div class="face__img"><img src="assets/face-07.jpg" alt="Serif clock face" loading="lazy" width="2000" height="1200"></div><figcaption><b>07 Serif</b><em>High contrast</em></figcaption></figure>
+        <figure class="face s2 rv" style="--d:.02s"><div class="face__img"><img src="assets/face-08.jpg" alt="Weather clock face" loading="lazy" width="2000" height="1200"></div><figcaption><b>08 Weather</b><em>Five-day forecast</em></figcaption></figure>
+        <figure class="face s2 rv" style="--d:.05s"><div class="face__img"><img src="assets/face-09.jpg" alt="Now playing clock face" loading="lazy" width="2000" height="1200"></div><figcaption><b>09 Record</b><em>Now playing</em></figcaption></figure>
+        <figure class="face s2 rv" style="--d:.08s"><div class="face__img"><img src="assets/face-10.jpg" alt="Paint brushstroke clock face" loading="lazy" width="2000" height="1200"></div><figcaption><b>10 Paint</b><em>Brushstroke</em></figcaption></figure>
       </div>
     </div>
   </section>
@@ -561,13 +550,13 @@
   <!-- ============ NOW ============ -->
   <section class="now" id="now">
     <div class="wrap">
-      <div class="sec-head rv"><b>04</b><span>现在</span><span class="sp"></span><span>本地时间 / 每秒刷新</span></div>
+      <div class="sec-head rv"><b>04</b><span>Now</span><span class="sp"></span><span>Local time · updated every second</span></div>
       <p class="now__clock rv" aria-live="off">
         <span id="ch">00</span><span class="colon">:</span><span id="cm">00</span><span class="sec" id="cs">00</span>
       </p>
       <div class="now__foot rv">
         <span id="cdate">—</span>
-        <span class="live">这就是 Glenten 停在你桌面上的样子</span>
+        <span class="live">This is what Glance looks like, sitting on a desk</span>
       </div>
     </div>
   </section>
@@ -575,35 +564,35 @@
   <!-- ============ DOWNLOAD ============ -->
   <section class="download" id="download">
     <div class="wrap">
-      <div class="sec-head rv"><b>05</b><span>下载</span><span class="sp"></span><span>v2.1 / 2026.12.12</span></div>
+      <div class="sec-head rv"><b>05</b><span>Download</span><span class="sp"></span><span>v1.4 · 29 Dec 2026</span></div>
       <div class="dl">
         <div class="rv">
-          <h2>把它放进<br><em>桌角</em>。</h2>
-          <p class="dl__note">免费，无广告，无账号，不联网也能走时。装好之后，把那台旧设备接上电源，剩下的交给它自己。</p>
+          <h2>Put it in<br>the <em>corner</em>.</h2>
+          <p class="dl__note">Free, no ads, no account, and it keeps time offline. Install it, plug the old device into a charger, and leave it alone.</p>
           <div class="dl__cta">
-            <a class="btn btn--cream btn--lg" href="#" data-dl="Android · ARM64">
-              下载 APK
+            <a class="btn btn--cream btn--lg" href="https://github.com/EOVANS/Glance/releases/download/v1.4/Glance-v1.4.apk" data-dl="Android 12+">
+              Download APK
               <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5v8M4.5 7.5L8 11l3.5-3.5M3 13.5h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </a>
-            <span class="tag">4.8 MB · Android 8.0+</span>
+            <span class="tag">8.0 MB · v1.4</span>
           </div>
         </div>
 
         <div class="rv" style="--d:.08s">
           <div class="dl__list">
-            <a class="dl__row" href="#" data-dl="Android · ARM64">
-              <span class="dl__name">Android · ARM64<small>适用于绝大多数手机与平板</small></span>
-              <span class="dl__size">4.8 MB</span>
+            <a class="dl__row" href="https://github.com/EOVANS/Glance/releases/download/v1.4/Glance-v1.4.apk" data-dl="Android 12+ · arm64">
+              <span class="dl__name">Android · v1.4 APK<small>Signed release build · Android 12 (API 31) and newer</small></span>
+              <span class="dl__size">8.0 MB</span>
               <svg class="dl__arrow" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5v8M4.5 7.5L8 11l3.5-3.5M3 13.5h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </a>
-            <a class="dl__row" href="#" data-dl="Android · 通用包">
-              <span class="dl__name">Android · 通用包<small>较旧的 ARMv7 与模拟器设备</small></span>
-              <span class="dl__size">5.2 MB</span>
-              <svg class="dl__arrow" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5v8M4.5 7.5L8 11l3.5-3.5M3 13.5h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <a class="dl__row" href="https://github.com/EOVANS/Glance/releases" target="_blank" rel="noopener">
+              <span class="dl__name">Release notes<small>Every version, checksums and the Android 8.0 legacy build</small></span>
+              <span class="dl__size">GitHub</span>
+              <svg class="dl__arrow" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h9M8.5 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </a>
-            <a class="dl__row" href="#" data-dl="iPadOS · TestFlight">
-              <span class="dl__name">iPadOS · TestFlight<small>内测中，需申请邀请</small></span>
-              <span class="dl__size">申请</span>
+            <a class="dl__row" href="https://github.com/EOVANS/Glance" target="_blank" rel="noopener">
+              <span class="dl__name">Source code<small>Kotlin and Jetpack Compose, read it before you install it</small></span>
+              <span class="dl__size">GitHub</span>
               <svg class="dl__arrow" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h9M8.5 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </a>
           </div>
@@ -611,8 +600,8 @@
       </div>
 
       <div class="dl__fine">
-        <span>系统要求：Android 8.0 或更高 / iPadOS 16+</span>
-        <span>版本 2.1 · 更新于 2026.12.12</span>
+        <span>Android 12+ · legacy build for Android 8.0 in releases</span>
+        <span>Version 1.4 · signed with the release key</span>
       </div>
     </div>
   </section>
@@ -623,38 +612,34 @@
     <div class="foot__top">
       <div class="foot__brand">
         <a class="brand" href="#top" style="color:var(--cream)">
-          <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
-            <circle cx="16" cy="16" r="11.2" stroke="#F6F3E8" stroke-width="1.6"/>
-            <path d="M16 8.6V16l4.6 2.9" stroke="#F6F3E8" stroke-width="1.6" stroke-linecap="round"/>
-            <circle cx="16" cy="16" r="1.5" fill="#F6F3E8"/>
-          </svg>
-          Glenten
+          <img src="assets/icon.png" alt="" width="28" height="28" style="width:28px;height:28px">
+          Glance
         </a>
-        <p>一支常亮时钟。做得很慢，<br>因为时间本来就该安静。</p>
+        <p>An always-on clock for the phone you stopped carrying. Made slowly, because time should be quiet.</p>
       </div>
       <div class="foot__col">
-        <h4>产品</h4>
-        <a href="#faces">十种表盘</a>
-        <a href="#download">下载</a>
-        <a href="#now">现在几点</a>
+        <h4>Product</h4>
+        <a href="#faces">Twenty-seven faces</a>
+        <a href="#download">Download</a>
+        <a href="#now">The time now</a>
       </div>
       <div class="foot__col">
-        <h4>关于</h4>
-        <a href="#why">设计原则</a>
-        <a href="#">更新日志</a>
-        <a href="#">联系我们</a>
+        <h4>Project</h4>
+        <a href="https://github.com/EOVANS/Glance" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/EOVANS/Glance/releases" target="_blank" rel="noopener">Changelog</a>
+        <a href="https://github.com/EOVANS/Glance/issues" target="_blank" rel="noopener">Issues</a>
       </div>
       <div class="foot__col">
-        <h4>其他</h4>
-        <a href="#">隐私</a>
-        <a href="#">条款</a>
-        <a href="#">反馈</a>
+        <h4>Privacy</h4>
+        <a href="#why">Permissions</a>
+        <a href="#">Terms</a>
+        <a href="#">Contact</a>
       </div>
     </div>
-    <div class="foot__word" aria-hidden="true">Glenten</div>
+    <div class="foot__word" aria-hidden="true">Glance</div>
     <div class="foot__bottom">
-      <span>© <span id="yr">2026</span> Glenten — 保留所有权利</span>
-      <span>常亮 · 不打扰 · 离线可用</span>
+      <span>© <span id="yr">2026</span> Glance — all rights reserved</span>
+      <span>Always on · never in the way · works offline</span>
     </div>
   </div>
 </footer>
@@ -669,21 +654,21 @@
 (function(){
   "use strict";
 
-  /* ---------- 表盘数据 ---------- */
+  /* ---------- faces ---------- */
   var FACES = [
-    {n:"01", name:"暮色",   desc:"渐变底色 / 大号时间", c:"#3C5145"},
-    {n:"02", name:"赤陶",   desc:"深红底 / 超粗数字",   c:"#2A1210"},
-    {n:"03", name:"钴蓝",   desc:"浅底 / 单色对比",     c:"#1A56B8"},
-    {n:"04", name:"日历",   desc:"月份网格 / 今日红点", c:"#0C0C0C"},
-    {n:"05", name:"门牌",   desc:"欢迎首页 / 快捷三键", c:"#101010"},
-    {n:"06", name:"表盘",   desc:"指针走时 / 沙色底",   c:"#C9BBA8"},
-    {n:"07", name:"衬线",   desc:"高对比衬线 / 复古",   c:"#3A1417"},
-    {n:"08", name:"天气",   desc:"夜间星空 / 七日预报", c:"#1B2340"},
-    {n:"09", name:"唱片",   desc:"正在播放 / 专辑封面", c:"#3B1B20"},
-    {n:"10", name:"颜料",   desc:"笔触背景 / 日期浮层", c:"#E4572E"}
+    {n:"01", name:"Dusk",       desc:"Gradient backdrop",  c:"#3C5145"},
+    {n:"02", name:"Terracotta", desc:"Ultra-bold numerals",c:"#2A1210"},
+    {n:"03", name:"Cobalt",     desc:"Monochrome",         c:"#1A56B8"},
+    {n:"04", name:"Calendar",   desc:"Month grid",         c:"#0C0C0C"},
+    {n:"05", name:"Doorplate",  desc:"Home screen",        c:"#101010"},
+    {n:"06", name:"Dial",       desc:"Analog hands",       c:"#C9BBA8"},
+    {n:"07", name:"Serif",      desc:"High contrast",      c:"#3A1417"},
+    {n:"08", name:"Weather",    desc:"Five-day forecast",  c:"#1B2340"},
+    {n:"09", name:"Record",     desc:"Now playing",        c:"#3B1B20"},
+    {n:"10", name:"Paint",      desc:"Brushstroke",        c:"#E4572E"}
   ];
 
-  var img   = document.getElementById('faceImg');
+  var img = document.getElementById('faceImg');
   var capNum = document.getElementById('capNum');
   var capName = document.getElementById('capName');
   var capDesc = document.getElementById('capDesc');
@@ -692,15 +677,14 @@
   var busy = false;
 
   FACES.forEach(function(f, i){
-    var src = 'assets/face-' + f.n + '.jpg';
-    var pre = new Image(); pre.src = src;
+    var pre = new Image(); pre.src = 'assets/face-' + f.n + '.jpg';
 
     var b = document.createElement('button');
     b.className = 'swatch';
     b.type = 'button';
     b.style.setProperty('--c', f.c);
     b.setAttribute('aria-pressed', i === 0 ? 'true' : 'false');
-    b.setAttribute('aria-label', f.name + '表盘');
+    b.setAttribute('aria-label', f.name + ' clock face');
     b.title = f.n + ' ' + f.name;
     b.innerHTML = '<span></span>';
     b.addEventListener('click', function(){ select(i); });
@@ -719,7 +703,7 @@
     img.classList.add('is-out');
     setTimeout(function(){
       img.src = 'assets/face-' + f.n + '.jpg';
-      img.alt = 'Glenten ' + f.name + '表盘';
+      img.alt = 'Glance ' + f.name + ' clock face';
       capNum.textContent = f.n;
       capName.textContent = f.name;
       capDesc.textContent = f.desc;
@@ -728,8 +712,8 @@
     }, 230);
   }
 
-  /* ---------- 跑马灯 ---------- */
-  var words = ['常亮时钟','十种表盘','天气同步','正在播放','离线可用','无广告','旧设备第二人生'];
+  /* ---------- marquee ---------- */
+  var words = ['Always on','27 faces','Live weather','Now playing','Works offline','No ads','Android 12+','Second life'];
   var marquee = document.getElementById('marquee');
   var html = '';
   for (var i = 0; i < 2; i++){
@@ -739,33 +723,32 @@
   }
   marquee.innerHTML = html;
 
-  /* ---------- 导航吸顶 ---------- */
+  /* ---------- nav ---------- */
   var nav = document.getElementById('nav');
-  function onScroll(){
-    nav.classList.toggle('is-stuck', window.scrollY > 12);
-  }
+  function onScroll(){ nav.classList.toggle('is-stuck', window.scrollY > 12); }
   window.addEventListener('scroll', onScroll, {passive:true});
   onScroll();
 
-  /* ---------- 滚动显现 ---------- */
+  /* ---------- reveal ---------- */
   var rvs = document.querySelectorAll('.rv');
   if ('IntersectionObserver' in window){
     var io = new IntersectionObserver(function(entries){
       entries.forEach(function(e){
         if (e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); }
       });
-    }, {rootMargin:'0px 0px -12% 0px', threshold:.08});
+    }, {rootMargin:'0px 0px -10% 0px', threshold:.06});
     rvs.forEach(function(el){ io.observe(el); });
   } else {
     rvs.forEach(function(el){ el.classList.add('in'); });
   }
 
-  /* ---------- 实时时钟 ---------- */
+  /* ---------- live clock ---------- */
   var ch = document.getElementById('ch');
   var cm = document.getElementById('cm');
   var cs = document.getElementById('cs');
   var cd = document.getElementById('cdate');
-  var WEEK = ['星期日','星期一','星期二','星期三','星期四','星期五','星期六'];
+  var DAY = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  var MON = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   var last = -1;
 
   function pad(n){ return n < 10 ? '0' + n : '' + n; }
@@ -777,29 +760,25 @@
     ch.textContent = pad(d.getHours());
     cm.textContent = pad(d.getMinutes());
     cs.textContent = pad(d.getSeconds());
-    cd.textContent = d.getFullYear() + ' 年 ' + (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日　' + WEEK[d.getDay()];
+    cd.textContent = DAY[d.getDay()] + ', ' + d.getDate() + ' ' + MON[d.getMonth()] + ' ' + d.getFullYear();
   }
   tick();
   setInterval(tick, 250);
 
-  /* ---------- 下载提示 ---------- */
+  /* ---------- download toast ---------- */
   var toast = document.getElementById('toast');
   var toastText = document.getElementById('toastText');
   var timer;
-  function showToast(msg){
-    toastText.textContent = msg;
-    toast.classList.add('show');
-    clearTimeout(timer);
-    timer = setTimeout(function(){ toast.classList.remove('show'); }, 3200);
-  }
   document.querySelectorAll('[data-dl]').forEach(function(el){
-    el.addEventListener('click', function(e){
-      e.preventDefault();
-      showToast('Glenten 2.1 · ' + el.dataset.dl + ' — 下载开始');
+    el.addEventListener('click', function(){
+      toastText.textContent = 'Glance 1.4 · ' + el.dataset.dl + ' — 8.0 MB · download starting';
+      toast.classList.add('show');
+      clearTimeout(timer);
+      timer = setTimeout(function(){ toast.classList.remove('show'); }, 3600);
     });
   });
 
-  /* ---------- 鼠标光斑 ---------- */
+  /* ---------- cursor light ---------- */
   var hero = document.querySelector('.hero');
   var raf = null;
   hero.addEventListener('pointermove', function(e){
@@ -812,7 +791,6 @@
     });
   });
 
-  /* ---------- 年份 ---------- */
   document.getElementById('yr').textContent = new Date().getFullYear();
 })();
 </script>
