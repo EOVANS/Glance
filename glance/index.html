@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Glance — an always-on clock for old screens</title>
-<meta name="description" content="Glance turns a spare phone or tablet into a full-screen clock. Twenty-seven faces, live weather, now-playing and a photo album — built with Jetpack Compose for Android.">
+<title>Glenten — an always-on clock for old screens</title>
+<meta name="description" content="Glenten turns a spare phone or tablet into a full-screen clock. Twenty-seven faces, live weather, now-playing and a photo album — built with Jetpack Compose for Android.">
 <meta name="theme-color" content="#F2EFE5">
 <link rel="icon" href="assets/icon.png">
 <link rel="apple-touch-icon" href="assets/icon.png">
@@ -410,9 +410,9 @@
 
 <header class="nav" id="nav">
   <div class="wrap nav__in">
-    <a class="brand" href="#top" aria-label="Glance home">
+    <a class="brand" href="#top" aria-label="Glenten home">
       <img src="assets/icon.png" alt="" width="26" height="26" style="width:26px;height:26px">
-      Glance
+      Glenten
     </a>
     <nav class="nav__links" aria-label="Primary">
       <a href="#why">Why</a>
@@ -439,7 +439,7 @@
           <span class="line"><span style="animation:rise 1.15s var(--ease) .22s both">keep <em>time</em>.</span></span>
         </h1>
         <p class="lede">
-          Glance turns the phone in your drawer into a full-screen clock for the corner of a room —
+          Glenten turns the phone in your drawer into a full-screen clock for the corner of a room —
           twenty-seven faces, live weather, whatever is playing.
           <b>It stays lit, and stays out of the way.</b>
         </p>
@@ -461,7 +461,7 @@
         <figure class="screen">
           <div class="screen__frame">
             <div class="screen__inner">
-              <img id="faceImg" src="assets/face-01.jpg" alt="Glance dusk clock face" width="2000" height="1200" fetchpriority="high">
+              <img id="faceImg" src="assets/face-01.jpg" alt="Glenten dusk clock face" width="2000" height="1200" fetchpriority="high">
               <div class="screen__glare" aria-hidden="true"></div>
             </div>
             <span class="screen__dot" aria-hidden="true"></span>
@@ -556,7 +556,7 @@
       </p>
       <div class="now__foot rv">
         <span id="cdate">—</span>
-        <span class="live">This is what Glance looks like, sitting on a desk</span>
+        <span class="live">This is what Glenten looks like, sitting on a desk</span>
       </div>
     </div>
   </section>
@@ -613,7 +613,7 @@
       <div class="foot__brand">
         <a class="brand" href="#top" style="color:var(--cream)">
           <img src="assets/icon.png" alt="" width="28" height="28" style="width:28px;height:28px">
-          Glance
+          Glenten
         </a>
         <p>An always-on clock for the phone you stopped carrying. Made slowly, because time should be quiet.</p>
       </div>
@@ -636,9 +636,9 @@
         <a href="#">Contact</a>
       </div>
     </div>
-    <div class="foot__word" aria-hidden="true">Glance</div>
+    <div class="foot__word" aria-hidden="true">Glenten</div>
     <div class="foot__bottom">
-      <span>© <span id="yr">2026</span> Glance — all rights reserved</span>
+      <span>© <span id="yr">2026</span> Glenten — all rights reserved</span>
       <span>Always on · never in the way · works offline</span>
     </div>
   </div>
@@ -703,7 +703,7 @@
     img.classList.add('is-out');
     setTimeout(function(){
       img.src = 'assets/face-' + f.n + '.jpg';
-      img.alt = 'Glance ' + f.name + ' clock face';
+      img.alt = 'Glenten ' + f.name + ' clock face';
       capNum.textContent = f.n;
       capName.textContent = f.name;
       capDesc.textContent = f.desc;
@@ -771,7 +771,7 @@
   var timer;
   document.querySelectorAll('[data-dl]').forEach(function(el){
     el.addEventListener('click', function(){
-      toastText.textContent = 'Glance 1.4 · ' + el.dataset.dl + ' — 8.0 MB · download starting';
+      toastText.textContent = 'Glenten 1.4 · ' + el.dataset.dl + ' — 8.0 MB · download starting';
       toast.classList.add('show');
       clearTimeout(timer);
       timer = setTimeout(function(){ toast.classList.remove('show'); }, 3600);
