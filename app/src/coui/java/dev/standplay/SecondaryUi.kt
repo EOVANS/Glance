@@ -8,22 +8,37 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.itos.coui.button.Button as CouiButton
 import com.itos.coui.button.CouiButtonStyle
 import com.itos.coui.dialog.CouiDialogAction
@@ -42,16 +57,90 @@ import com.itos.coui.text.Text as CouiText
 import com.itos.coui.textfield.TextField as CouiTextField
 import com.itos.coui.theme.CouiPresets
 import com.itos.coui.theme.CouiTheme
+import com.itos.coui.layout.Scaffold as CouiScaffold
+import com.itos.coui.topappbar.TopAppBarSurface
+import com.itos.coui.backdrop.couiBackdrop
+import com.itos.coui.backdrop.rememberCouiBackdrop
+import com.itos.coui.chip.ChipTabRow
+import com.itos.coui.chip.CouiChipTabItem
+import com.itos.coui.segmentbutton.CouiSegmentedControlDefaults
+import com.itos.coui.theme.CouiTypography
+
+@Composable
+internal fun LicenseFilters(selected: ProjectGroup, select: (ProjectGroup) -> Unit, query: String, edit: (String) -> Unit) {
+    val backdrop = rememberCouiBackdrop()
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(Modifier.fillMaxWidth()) {
+            Spacer(Modifier.matchParentSize().couiBackdrop(backdrop).background(ui.background))
+            if (Build.VERSION.SDK_INT >= 34) {
+                ChipTabRow(modifier = Modifier.fillMaxWidth(), backdrop = backdrop, selectedKey = selected,
+                    onSelectedKeyChange = { select(it as ProjectGroup) },
+                    items = ProjectGroup.entries.map { group ->
+                        CouiChipTabItem(group, group.title, icon = { SubIcon(group.icon, null, Modifier.size(16.dp)) })
+                    })
+            } else {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ProjectGroup.entries.forEach { group ->
+                        Choice(group.title, primary = selected == group) { select(group) }
+                    }
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(ui.surface)
+            .padding(start = 14.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            SubIcon(Icons.Rounded.Search, null, Modifier.size(20.dp), tint = ui.note)
+            CouiTextField(modifier = Modifier.weight(1f), value = query, onValueChange = edit,
+                placeholder = licenseSearchHint,
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 13.dp),
+                textStyle = TextStyle(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Normal))
+            if (query.isNotEmpty()) {
+                Box(Modifier.size(40.dp).clip(CircleShape).clickable { edit("") }, contentAlignment = Alignment.Center) {
+                    SubIcon(Icons.Rounded.Close, tr("清空", "Clear", "クリア"), Modifier.size(18.dp), tint = ui.note)
+                }
+            }
+        }
+    }
+}
+
+internal const val usesCoui = true
+
+@Composable
+internal fun EdgePage(
+    modifier: Modifier, header: @Composable () -> Unit, content: @Composable (PaddingValues) -> Unit
+) {
+    CouiScaffold(modifier = modifier, containerColor = ui.background, windowInsets = WindowInsets(0),
+        topBar = {
+            TopAppBarSurface(modifier = Modifier.fillMaxWidth(), useCouiBlur = true) {
+                Box(Modifier.fillMaxWidth().windowInsetsPadding(topSafeArea).padding(vertical = 6.dp)) { header() }
+            }
+        }, content = content)
+}
+
+private val defaultCouiTypography = CouiTypography()
+private val appCouiTypography = defaultCouiTypography.copy(
+    body = defaultCouiTypography.body.copy(fontFamily = AppFont),
+    label = defaultCouiTypography.label.copy(fontFamily = AppFont),
+    menuItem = defaultCouiTypography.menuItem.copy(fontFamily = AppFont),
+    chipLabelFontFamily = AppFont,
+    dialogTitleFontFamily = AppFont,
+    dialogMessageFontFamily = AppFont,
+    dialogButtonFontFamily = AppFont,
+    dialogInputFontFamily = AppFont,
+    dialogCounterFontFamily = AppFont,
+)
 
 @Composable internal fun SecondaryTheme(dark: Boolean = true, accent: Color? = null, content: @Composable () -> Unit) {
     val preset = if (dark) CouiPresets.Dark else CouiPresets.Light
     val scheme = if (accent == null) preset else preset.copy(accent = accent, accentOnSurface = accent)
-    CouiTheme(darkTheme = dark, colorScheme = scheme) {
+    CouiTheme(darkTheme = dark, colorScheme = scheme, typography = appCouiTypography) {
         CompositionLocalProvider(LocalContentColor provides scheme.onSurface, content = content)
     }
 }
 @Composable internal fun Tabs(labels: List<String>, selected: Int, modifier: Modifier, change: (Int) -> Unit) {
-    SegmentedControl(modifier = modifier, labels = labels, selectedIndex = selected, onSelected = change, small = true)
+    val style = CouiSegmentedControlDefaults.textStyle().copy(fontFamily = AppFont)
+    SegmentedControl(modifier = modifier, labels = labels, selectedIndex = selected, onSelected = change,
+        small = true, textStyle = style)
 }
 @Composable internal fun Choice(label: String, primary: Boolean = false, modifier: Modifier = Modifier,
                                enabled: Boolean = true, click: () -> Unit) {
@@ -101,6 +190,7 @@ internal enum class SubButtonStyle { Primary, Secondary, Transparent }
 
 internal enum class SubTextKind { Title, Summary, Value, GroupTitle, Button }
 
+// COUI 的条目文字未开放字体族覆盖，这里沿用其字号、字重与行距规则并统一使用界面字体。
 @Composable internal fun SubText(
     text: String,
     modifier: Modifier = Modifier,
@@ -110,15 +200,33 @@ internal enum class SubTextKind { Title, Summary, Value, GroupTitle, Button }
     overflow: TextOverflow = TextOverflow.Clip,
     textAlign: TextAlign? = null,
 ) {
-    val mapped = when (kind) {
-        SubTextKind.Title -> CouiTextKind.ItemTitle
-        SubTextKind.Summary -> CouiTextKind.ItemSummary
-        SubTextKind.Value -> CouiTextKind.ItemValue
-        SubTextKind.GroupTitle -> CouiTextKind.GroupTitle
-        SubTextKind.Button -> CouiTextKind.Button
+    val ink = color.takeOrElse { CouiTheme.contentColor }
+    val size = when (kind) {
+        SubTextKind.Title, SubTextKind.Button -> 16.sp
+        SubTextKind.Summary -> 13.sp
+        SubTextKind.Value -> 14.sp
+        SubTextKind.GroupTitle -> 12.sp
     }
-    CouiText(modifier = modifier, text = text, kind = mapped, color = color,
-        textAlign = textAlign, maxLines = maxLines, overflow = overflow)
+    val weight = when (kind) {
+        SubTextKind.Title, SubTextKind.Button, SubTextKind.GroupTitle -> FontWeight.Medium
+        else -> FontWeight.Normal
+    }
+    val line = when (kind) {
+        SubTextKind.Title, SubTextKind.Button -> 21.sp
+        SubTextKind.Summary -> 18.sp
+        SubTextKind.Value -> 20.sp
+        SubTextKind.GroupTitle -> 16.sp
+    }
+    val align = textAlign ?: when (kind) {
+        SubTextKind.Title, SubTextKind.Summary -> TextAlign.Start
+        else -> TextAlign.Center
+    }
+    BasicText(text = text, modifier = modifier, maxLines = maxLines, overflow = overflow,
+        style = TextStyle(color = ink, fontFamily = AppFont, fontSize = size, fontWeight = weight,
+            lineHeight = line, textAlign = align,
+            platformStyle = PlatformTextStyle(includeFontPadding = true),
+            lineHeightStyle = LineHeightStyle(alignment = LineHeightStyle.Alignment.Top,
+                trim = LineHeightStyle.Trim.LastLineBottom, mode = LineHeightStyle.Mode.Minimum)))
 }
 
 @Composable internal fun SubDialog(

@@ -5,7 +5,7 @@
 <h1 align="center">Glance</h1>
 
 <p align="center">
-  <b><a href="https://github.com/EOVANS/Glance/releases/tag/v1.2">v1.2</a></b> · A minimal Android standby clock · Jetpack Compose
+  <b>v1.4</b> · A minimal Android standby clock · Jetpack Compose
 </p>
 
 <p align="center">
@@ -26,9 +26,9 @@ Glance is an Android standby clock: open it and a full-screen clock face appears
 
 | Gesture | Result |
 | --- | --- |
-| First launch | Shows a guided tour of gestures and key features; skip or tap "Get started" to enter the clock |
+| First launch | Tap the clock, select another face, and open settings in the interactive tour. Skip it or replay it in About Glance. |
 | Swipe left / right on home | Cycle through clock faces and the album; remembers your choice |
-| Drag the bottom page indicator | Slide across the dots to preview multiple pages in one gesture. Lift to snap to the nearest page or tap a dot to jump there. The last dot opens the album. |
+| Drag the bottom page indicator | Slide across the dots to preview multiple pages in one gesture. Lift to snap to the nearest page or tap a dot to jump there. The last dot opens the album. After three idle seconds the strip fades. Tap the screen to bring it back. |
 | Swipe up on home | Open weather; swipe down to return |
 | Swipe down on home | Open music playback; swipe up to return |
 | Long-press a clock face | Open the style picker: swipe to browse, tap to use, gear for settings, swipe up to delete the current style |
@@ -37,7 +37,7 @@ Glance is an Android standby clock: open it and a full-screen clock face appears
 
 ## Clock faces
 
-The 18 faces and full-screen photo album adapt to landscape and portrait. The original faces are Digital Clock, Analog Style, Date & Avatar, Daily Agenda, Overlay Calendar, Full Dial, City Sign, Dual Calendar, Deep Ocean and Night Red. Dual-panel faces let you assign content to each side separately. The screen stays on by default. Between 22:00 and 07:00 the window brightness drops to 9%. Day and night remember separate faces, and editing restores system brightness.
+The 19 faces and full-screen photo album adapt to landscape and portrait. The original faces are Digital Clock, Analog Style, Date & Avatar, Daily Agenda, Overlay Calendar, Full Dial, City Sign, Dual Calendar, Deep Ocean and Night Red. Dual-panel faces let you assign content to each side separately. The screen stays on by default. Between 22:00 and 07:00 the window brightness drops to 9%. Day and night remember separate faces, and editing restores system brightness.
 
 Eight animated faces follow Night Red. Brushstrokes, Afterglow, Ribbon, Liquid Neon, Halftone, Minute Reel, Dusk and Prism Dial appear in that order before the album. Long press and select Customize to pause the background or switch between English and local dates. Ribbon and Halftone show the temperature when available. Android 13 and later render the animations with runtime shaders. Earlier releases use simplified Canvas animations. Library thumbnails stay still.
 
@@ -48,16 +48,22 @@ The photo clock and glass surfaces on Afterglow, Liquid Neon, Halftone and Prism
 Four tabs: Style / Color / Font / Widgets. Tap the check to save or the cross to discard; every style is saved separately.
 
 - The seven font choices are Black (Archivo Black), Serif (DM Serif Display), Narrow (Barlow Condensed), Mono, Light, Segment and Sans. Bundled fonts include their OFL licenses.
+- Interface text (settings, editors, buttons, dialogs and widgets) uses Google Sans Flex with system CJK fallback; clock faces and the album keep their selected style fonts.
 - Colors: ten built-in palettes; background, text and accent can be customized with a color picker (swatches, hue bar and preset chips) — no hex typing needed.
 - Widgets: 12/24-hour clock, seconds, date, phone battery, name, avatar (system picker with persistable permission), today's plan, greeting, stop codes, direction icons and more, shown according to the layout.
 - Add style: next to "Use this style" at the bottom of the style picker, "Add style" opens the style library: styles not yet added are added and located on tap; styles already added are located directly.
 - Delete and restore: swipe up on the current style to delete it (at least one remains); add it back anytime via "Add style", or restore all deleted styles from Settings.
+
+## Video clock
+
+Long-press the face immediately before the album. Choose Customize → Style → Import video and select a playable local video strictly shorter than 15 seconds. Save with the check mark. The video loops silently while visible. Turn off Animate background to display a still frame. Keep the original file available.
 
 ## Photo background (album)
 
 Long-press the album to open a dedicated editor with a live preview on the left and scrollable controls on the right.
 
 - Picture: choose via the system file picker with persistable URI permission; switch back to the built-in glacier photo anytime.
+- Choose an original Motion Photo to detect and play its embedded clip. If the clip is a separate file, use Pair video to attach it. Ordinary photos remain still.
 - Preview all seven fonts live.
 - Adjust the tint of the glass digits with the color picker.
 - Position: bottom right, bottom left, top right, top left or center.
@@ -65,12 +71,13 @@ Long-press the album to open a dedicated editor with a live preview on the left 
 
 ## Settings
 
-The settings screen is split into two panes: an icon rail on the left switches categories, the right pane shows the corresponding options.
+Landscape uses a category list and detail pane. Portrait opens each category on its own screen.
 
-- General: keep screen on, night dimming (22:00 – 07:00).
+- Display lets you choose System, Light or Dark for settings, the tutorial and editors. Clock face colors remain independent. You can also adjust keep-awake and night dimming.
 - Music & Notifications: notification access, full-screen notifications, preview animation, sender and message, foreground system banner suppression request.
 - Widgets: preview weather effects, jump to Weather, Stocks, Hydration, Battery, Device Battery and Recorder pages.
-- Styles: restore deleted styles and version information.
+- Clock faces lets you restore deleted faces or jump to the album.
+- About Glance displays the version, project link and tutorial replay, and opens "Licenses & attribution": filter by libraries, fonts or data, search, and tap a row for details, links and the full license text.
 
 ## Music & notifications
 
@@ -116,6 +123,9 @@ Environment: Android SDK 37.1, Gradle 9.6.0, Android Studio JBR.
 
 # Optional debug-signed R8 build for local verification
 .\gradlew.bat -PtestSigning :app:assembleRelease
+
+# Verify video and Motion Photo playback in an isolated build on an unlocked device
+.\gradlew.bat -PisolatedTest :app:connectedDebugAndroidTest
 
 # Android 8.0+ compatibility build (legacy UI)
 .\gradlew.bat -PlegacyUi :app:assembleDebug

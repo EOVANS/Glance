@@ -113,7 +113,8 @@ internal fun Player(now: LocalDateTime, media: Media = Media()) {
             Box(Modifier.align(Alignment.TopEnd).padding(horizontal = s * .1f, vertical = s * .04f)) {
                 Label(now.time(), s * .063f, Color.White)
             }
-            Split(wide, Modifier.fillMaxSize().padding(horizontal = maxWidth * .05f, vertical = maxHeight * .08f), {
+            Split(wide, Modifier.fillMaxSize().windowInsetsPadding(navigationSafeArea)
+                .padding(horizontal = maxWidth * .05f, vertical = maxHeight * .08f), {
                 Cover(media, s * .76f, reverse = reverse, onFlip = { reverse = false })
             }, {
                 Column(Modifier.fillMaxWidth(.92f).verticalScroll(rememberScrollState()),

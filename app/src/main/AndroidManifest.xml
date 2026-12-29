@@ -8,7 +8,7 @@
     <uses-feature android:name="android.hardware.bluetooth" android:required="false"/>
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false"/>
     <application android:label="Glance" android:theme="@android:style/Theme.Material.NoActionBar" android:allowBackup="false"
-        android:localeConfig="@xml/locales_config"
+        android:localeConfig="@xml/locales_config" android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher"
         android:fullBackupContent="false" android:dataExtractionRules="@xml/extraction_rules">
         <service android:name=".MediaAccessService"

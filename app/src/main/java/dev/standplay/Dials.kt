@@ -78,6 +78,16 @@ internal fun Poster(now: LocalDateTime) {
     }
 }
 
+// Positions use the dial's sixty tick marks. Always sample all hands together,
+// including the first frame after a static preview and the minute rollover.
+internal data class DialHands(val hour: Float, val minute: Float, val second: Float)
+
+internal fun dialHands(time: LocalDateTime): DialHands {
+    val seconds = time.second + time.nano / 1_000_000_000f
+    val minutes = time.minute + seconds / 60f
+    return DialHands((time.hour % 12 + minutes / 60f) * 5f, minutes, seconds)
+}
+
 @Composable
 internal fun Analog(now: LocalDateTime, full: Boolean) {
     val style = LocalStyle.current
@@ -91,14 +101,14 @@ internal fun Analog(now: LocalDateTime, full: Boolean) {
         }
     }
     val smooth = style.seconds && !LocalStatic.current
-    val phase = remember { mutableFloatStateOf(0f) }
+    val frame = remember(smooth) { mutableStateOf(dialHands(now)) }
     LaunchedEffect(smooth) {
-        if (smooth) {
-            while (true) {
-                withFrameNanos { phase.floatValue = (System.currentTimeMillis() % 60000) / 1000f }
-            }
+        while (smooth) {
+            withFrameNanos { frame.value = dialHands(LocalDateTime.now()) }
         }
     }
+    val clockLabel = if (full) style.clock(now) else ""
+    val dateLabel = if (full && style.date) "${now.weekday()} ${now.dayOfMonth}" else ""
     Canvas(Modifier.fillMaxSize()) {
         val d = size.minDimension
         val radius = d * .454f
@@ -135,22 +145,21 @@ internal fun Analog(now: LocalDateTime, full: Boolean) {
             val vertical = size.width < size.height
             fun info(f: Float) = if (vertical) Offset(center.x, center.y + f * h) else Offset(center.x + f * w, center.y)
             val sizeHint = minOf(d * .056f, w * .061f)
-            number(style.clock(now), info(-.415f), sizeHint)
-            if (style.date) number("${now.weekday()} ${now.dayOfMonth}", info(.415f), sizeHint)
+            number(clockLabel, info(-.415f), sizeHint)
+            if (style.date) number(dateLabel, info(.415f), sizeHint)
         }
-        val seconds = if (smooth) phase.floatValue else now.second.toFloat()
-        val minutes = now.minute + seconds / 60
+        val position = if (smooth) frame.value else dialHands(now)
         val hands = if (full && style.customInk == null && style.palette == 3) Color.White else fg
         fun hand(n: Float, length: Float, width: Float) {
             val v = vector(n)
             drawLine(hands, center, center + v * d * length, d * width * .46f, StrokeCap.Round)
             drawLine(hands, center + v * d * .068f, center + v * d * length, d * width, StrokeCap.Round)
         }
-        hand((now.hour % 12 + minutes / 60) * 5, .225f, .035f)
-        hand(minutes, if (full) .37f else .425f, .032f)
+        hand(position.hour, .225f, .035f)
+        hand(position.minute, if (full) .37f else .425f, .032f)
         drawCircle(hands, d * .025f)
         if (style.seconds) {
-            val v = vector(seconds)
+            val v = vector(position.second)
             val reach = if (full) minOf(w / abs(v.x), h / abs(v.y)) else radius
             drawLine(accent, center - v * d * .076f, center + v * reach, d * .006f, StrokeCap.Round)
             drawCircle(accent, d * .016f)

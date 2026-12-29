@@ -48,16 +48,18 @@ internal fun StyleScrubber(
     onMove: (Float) -> Unit,
     onRelease: (Int) -> Unit,
     onCancel: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    spacious: Boolean = false
 ) {
     val last = faces.size // The album follows the visible styles.
     val inset = 14.dp
     val index = position.roundToInt().coerceIn(0, last)
-    val emphasis by animateFloatAsState(if (pressed) 1f else 0f, spring(stiffness = 550f), label = "指示条按压")
+    val emphasis by animateFloatAsState(if (pressed) 1f else 0f, spring(dampingRatio = .82f, stiffness = 480f), label = "指示条按压")
     val move by rememberUpdatedState(onMove)
     val release by rememberUpdatedState(onRelease)
     val cancel by rememberUpdatedState(onCancel)
-    Canvas(modifier.width(maxOf(48.dp, 10.dp * last) + inset * 2).height(48.dp)
+    val interval = if (spacious) 34.dp else 10.dp
+    Canvas(modifier.width(maxOf(48.dp, interval * last) + inset * 2).height(48.dp)
         .systemGestureExclusion()
         .semantics {
             contentDescription = tr("快速切换样式", "Browse styles", "スタイルを切り替え")
@@ -99,15 +101,15 @@ internal fun StyleScrubber(
         // Only the background and thumb grow. The dot centres stay under the finger.
         val edge = inset.toPx()
         val spacing = (size.width - edge * 2) / last
-        val halfHeight = (8.5f + 3f * emphasis).dp.toPx()
+        val halfHeight = ((if (spacious) 15f else 8.5f) + 3f * emphasis).dp.toPx()
         val margin = (2f - 2f * emphasis).dp.toPx()
         drawRoundRect(Color.Black.copy(alpha = .32f + .2f * emphasis),
             Offset(margin, center.y - halfHeight), Size(size.width - margin * 2, halfHeight * 2),
             CornerRadius(halfHeight))
         for (i in 0..last) {
-            drawCircle(Color.White.copy(.35f), 2.5.dp.toPx(), Offset(edge + i * spacing, center.y))
+            drawCircle(Color.White.copy(.42f), (if (spacious) 4.dp else 2.5.dp).toPx(), Offset(edge + i * spacing, center.y))
         }
-        drawCircle(Color.White, (2.5f + 1.45f * emphasis).dp.toPx(),
+        drawCircle(Color.White, ((if (spacious) 5f else 2.5f) + 1.45f * emphasis).dp.toPx(),
             Offset(edge + position * spacing, center.y))
     }
 }

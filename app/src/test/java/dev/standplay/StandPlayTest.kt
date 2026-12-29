@@ -8,11 +8,30 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 
 class StandPlayTest {
+    @Test fun dialKeepsSecondsOnFirstFrame() {
+        val now = LocalDateTime.of(2026, 12, 29, 15, 25, 54, 500_000_000)
+        val hands = dialHands(now)
+        assertEquals(54.5f, hands.second, .0001f)
+        assertEquals(25.90833f, hands.minute, .0001f)
+        assertEquals(17.15903f, hands.hour, .0001f)
+        val next = dialHands(now.plusNanos(16_000_000))
+        assertTrue(next.minute - hands.minute in 0f..0.001f)
+    }
+
+    @Test fun dialRollsAllHandsOverTogether() {
+        val time = LocalDateTime.of(2026, 12, 29, 23, 59, 59, 990_000_000)
+        val before = dialHands(time)
+        val after = dialHands(time.plusNanos(20_000_000))
+        assertEquals(.02f, 60f - before.second + after.second, .0001f)
+        assertEquals(.02f / 60f, 60f - before.minute + after.minute, .00001f)
+        assertEquals(.02f / 720f, 60f - before.hour + after.hour, .00001f)
+    }
+
     @Test fun motionFacesAreIndividuallySelectableBeforeAlbum() {
         val faces = Face.entries.filter { it.motion != null }
         assertEquals(listOf(Face.Brush, Face.Aurora, Face.Ribbon, Face.Lava, Face.Halftone, Face.Reel,
             Face.Dusk, Face.Prism), faces)
-        assertEquals(faces, Face.entries.takeLast(8))
+        assertEquals(faces, Face.entries.dropLast(1).takeLast(8))
         assertEquals(8, faces.map { motionShader(it) }.distinct().size)
         for (face in faces) {
             val style = Style(face)
@@ -21,7 +40,41 @@ class StandPlayTest {
             assertEquals(schemes.first(), style.copy(palette = 1).colors)
         }
         assertEquals(schemes[6], Style(Face.Night).colors)
-        assertEquals(Page.Album, swipeNeighbor(Screen(Page.Clock, Face.Prism), true, false)?.page)
+        assertEquals(Face.Video, swipeNeighbor(Screen(Page.Clock, Face.Prism), true, false)?.face)
+        assertEquals(Page.Album, swipeNeighbor(Screen(Page.Clock, Face.Video), true, false)?.page)
+    }
+
+    @Test fun durationBoundaryIsExclusive() {
+        assertFalse(shortVideo(-1))
+        assertFalse(shortVideo(0))
+        assertTrue(shortVideo(14_999_999))
+        assertFalse(shortVideo(15_000_000))
+        assertFalse(shortVideo(15_000_001))
+        assertFalse(shortVideo(Long.MAX_VALUE))
+    }
+
+    @Test fun movieSearchWorksThroughReadBoundariesAndSkipsPhotoHeader() {
+        fun box(brand: String) = byteArrayOf(0, 0, 0, 24) + "ftyp$brand".toByteArray() + ByteArray(12)
+        val still = box("heic") + "ftyp".toByteArray() + ByteArray(15)
+        assertTrue(videoOffsets(still.inputStream()).none())
+        assertTrue(videoOffsets(box("isom").inputStream()).none())
+        for (length in 65530..65555) {
+            val image = still + ByteArray(length - still.size)
+            val source = image + box("isom") + ByteArray(1024)
+            assertEquals(listOf(length.toLong()), videoOffsets(source.inputStream()).toList())
+        }
+        assertEquals(listOf(43L), videoOffsets((still + box("qt  ")).inputStream()).toList())
+    }
+
+    @Test fun videoSettingsKeepMotionSeparateFromPhoto() {
+        val clip = MotionClip("content://media/example", 128, 1000, 14500, 1280, 720)
+        assertTrue(clip.valid)
+        assertFalse(clip.copy(offset = -1).valid)
+        assertFalse(clip.copy(height = 0).valid)
+        assertFalse(clip.copy(uri = "https://example.com/clip.mp4").valid)
+        assertNull(Style(Face.Video).clip)
+        assertNull(AlbumStyle().live)
+        assertEquals(clip, AlbumStyle(live = clip).copy(playLive = false).live)
     }
 
     @Test fun reelAndEnglishDateBoundaries() {
@@ -164,6 +217,26 @@ class StandPlayTest {
         val single = listOf(Face.Digital)
         assertEquals(Screen(Page.Album, Face.Digital), swipeNeighbor(digital, true, false, single))
         assertEquals(Screen(Page.Clock, Face.Digital), swipeNeighbor(album, true, false, single))
+    }
+
+    @Test fun licenseCatalogGroupsAndSearch() {
+        val catalog = licenseCatalog()
+        assertEquals(catalog.size, catalog.map { it.name }.distinct().size)
+        assertTrue(catalog.all { it.group != ProjectGroup.All })
+        for (group in ProjectGroup.entries - ProjectGroup.All) {
+            assertTrue("No entries for $group", catalog.any { it.group == group })
+        }
+        assertEquals(catalog, filterLicenses(catalog, ProjectGroup.All, "  "))
+        val fonts = filterLicenses(catalog, ProjectGroup.Fonts, "")
+        assertTrue(fonts.isNotEmpty() && fonts.all { it.group == ProjectGroup.Fonts })
+        assertTrue(fonts.any { it.name == "Google Sans Flex" })
+        val compose = filterLicenses(catalog, ProjectGroup.All, "  COMPOSE ")
+        assertTrue(compose.any { it.name == "AndroidX / Jetpack Compose" })
+        val apache = filterLicenses(catalog, ProjectGroup.Libraries, "apache 2.0")
+        assertTrue(apache.isNotEmpty() && apache.all { it.license == "Apache 2.0" })
+        assertTrue(filterLicenses(catalog, ProjectGroup.All, "zzz-not-found").isEmpty())
+        assertEquals(catalog.count { it.group == ProjectGroup.Data },
+            filterLicenses(catalog, ProjectGroup.Data, "").size)
     }
 
     @Test fun swipeNavigation() {

@@ -3,7 +3,7 @@ package dev.standplay
 import android.content.SharedPreferences
 import android.graphics.Typeface
 import android.os.Build
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.Color
@@ -41,7 +41,8 @@ internal enum class Face(val left: Panel? = null, val right: Panel? = null, val 
     Halftone(motion = Scheme(Color.Black, Color.White, Color(0xFFBFBFBF))),
     Reel(motion = Scheme(Color(0xFF14126E), Color.White, Color(0xFFC0BFE9))),
     Dusk(motion = Scheme(Color(0xFF183C62), Color.White, Color.White)),
-    Prism(motion = Scheme(Color(0xFF406CD4), Color.White, Color.White));
+    Prism(motion = Scheme(Color(0xFF406CD4), Color.White, Color.White)),
+    Video;
 
     // Only new faces have a native motion palette. Keep all existing saved indices intact.
     val palettes: List<Scheme> get() = if (motion == null) schemes else listOf(motion) + schemes
@@ -63,6 +64,7 @@ internal enum class Face(val left: Panel? = null, val right: Panel? = null, val 
         Halftone -> tr("点阵光影", "Halftone", "光のドット")
         Reel -> tr("光晕翻分", "Minute Reel", "分のリール")
         Dusk -> tr("暮色寄语", "Dusk", "夕暮れの言葉")
+        Video -> tr("视频时钟", "Video clock", "ビデオ時計")
         Prism -> tr("棱镜表盘", "Prism Dial", "プリズム時計")
     }
 }
@@ -83,8 +85,9 @@ internal enum class Letter(val family: String, val style: Int, val weight: Int, 
     }
     @Composable
     fun resolve(): Typeface {
-        val res = LocalContext.current.resources
+        val res = LocalResources.current
         return remember(this, res) {
+            synchronized(typefaces) { typefaces[this] }?.let { return@remember it }
             val resource = when (this) {
                 Bold -> R.font.archivoblack
                 Serif -> R.font.dmserifdisplay
@@ -105,8 +108,11 @@ internal enum class Letter(val family: String, val style: Int, val weight: Int, 
                 resource != 0 -> res.getFont(resource)
                 Build.VERSION.SDK_INT >= 28 -> Typeface.create(Typeface.create(family, Typeface.NORMAL), weight, false)
                 else -> Typeface.create(family, style)
-            }
+            }.also { face -> synchronized(typefaces) { typefaces[this] = face } }
         }
+    }
+    companion object {
+        private val typefaces = mutableMapOf<Letter, Typeface>()
     }
     @Composable
     fun textFamily(): FontFamily {
@@ -150,7 +156,7 @@ internal data class Style(
     val date: Boolean = face != Face.Lava && face != Face.Prism,
     val battery: Boolean = true, val seconds: Boolean = face == Face.Dial || face == Face.Music,
     val twelve: Boolean = face == Face.Transit || face.motion != null,
-    val animateBackground: Boolean = true, val englishDate: Boolean = true,
+    val clip: MotionClip? = null, val animateBackground: Boolean = true, val englishDate: Boolean = true,
     val name: String = "我", val photo: String = "", val memo: String = "",
     val greeting: String = "Welcome\n& Brooklyn", val codes: String = "7 7 7", val symbol: Int = 1,
     val customBg: Int? = null, val customInk: Int? = null, val customAccent: Int? = null
@@ -181,7 +187,8 @@ internal data class AlbumStyle(
     val photo: String = "",
     val font: Letter = Letter.Bold,
     val color: Int = 0xFFFFFFFF.toInt(),
-    val position: AlbumPosition = AlbumPosition.BottomEnd
+    val position: AlbumPosition = AlbumPosition.BottomEnd,
+    val live: MotionClip? = null, val playLive: Boolean = true
 ) : Serializable
 
 internal val LocalStyle = staticCompositionLocalOf { Style(Face.Digital) }
@@ -196,10 +203,22 @@ internal class Preferences(private val store: SharedPreferences) {
         private set
     var nightFace by mutableStateOf(choice("nightFace", Face.Night))
         private set
+    var appearance by mutableStateOf(choice("appearance", Appearance.Dark))
+        private set
+    fun setMode(mode: Appearance) {
+        appearance = mode
+        store.edit { putString("appearance", mode.name) }
+    }
     var keep by mutableStateOf(store.getBoolean("keep", true))
         private set
     var dim by mutableStateOf(store.getBoolean("dim", true))
         private set
+    var predictiveBack by mutableStateOf(store.getBoolean("predictiveBack", true))
+        private set
+    fun togglePredictiveBack() {
+        predictiveBack = !predictiveBack
+        store.edit { putBoolean("predictiveBack", predictiveBack) }
+    }
     fun toggleKeep() { keep = !keep; store.edit { putBoolean("keep", keep) } }
     fun toggleDim() { dim = !dim; store.edit { putBoolean("dim", dim) } }
     var notices by mutableStateOf(store.getBoolean("notices", true))
@@ -213,6 +232,7 @@ internal class Preferences(private val store: SharedPreferences) {
     fun toggleDetails() { details = !details; store.edit { putBoolean("details", details) } }
     var onboarded by mutableStateOf(store.getBoolean("onboarded", false))
         private set
+    fun showGuide() { onboarded = false }
     fun completeOnboarding() {
         onboarded = true
         store.edit { putBoolean("onboarded", true) }
@@ -222,7 +242,7 @@ internal class Preferences(private val store: SharedPreferences) {
         .mapNotNull { n -> Face.entries.firstOrNull { it.name == n } }.toSet()
     var deleted by mutableStateOf(if (initialDeleted.size >= Face.entries.size) emptySet() else initialDeleted)
         private set
-    val faces: List<Face> get() = Face.entries.filter { it !in deleted }.ifEmpty { Face.entries }
+    val faces: List<Face> by derivedStateOf { Face.entries.filter { it !in deleted }.ifEmpty { Face.entries } }
 
     fun select(face: Face, night: Boolean) {
         if (face in deleted) return
@@ -262,6 +282,7 @@ internal class Preferences(private val store: SharedPreferences) {
             fun rgb(key: String) = if (store.contains(p + key)) store.getInt(p + key, 0) else null
             styles[f] = s.copy(
                 font = choice(p + "font", s.font), palette = store.getInt(p + "palette", s.palette).coerceIn(f.palettes.indices),
+                clip = if (f == Face.Video) loadClip("Video.clip") else null,
                 animateBackground = flag("animateBackground", true), englishDate = flag("englishDate", true),
                 left = f.left?.let { choice(p + "left", it) }, right = f.right?.let { choice(p + "right", it) },
                 date = flag("date", s.date), battery = flag("power", s.battery), seconds = flag("seconds", s.seconds),
@@ -272,11 +293,26 @@ internal class Preferences(private val store: SharedPreferences) {
         }
     }
     operator fun get(face: Face) = styles.getValue(face)
+    private fun loadClip(key: String): MotionClip? {
+        val uri = store.getString(key, null) ?: return null
+        return MotionClip(uri, store.getLong("$key.offset", 0), store.getLong("$key.length", 0),
+            store.getLong("$key.duration", 0), store.getInt("$key.width", 0), store.getInt("$key.height", 0))
+            .takeIf { it.valid }
+    }
+    private fun SharedPreferences.Editor.putClip(key: String, clip: MotionClip?) {
+        putString(key, clip?.uri)
+        putLong("$key.offset", clip?.offset ?: 0)
+        putLong("$key.length", clip?.length ?: 0)
+        putLong("$key.duration", clip?.duration ?: 0)
+        putInt("$key.width", clip?.width ?: 0)
+        putInt("$key.height", clip?.height ?: 0)
+    }
     private fun loadAlbum(): AlbumStyle {
         val font = Letter.entries.firstOrNull { it.name == store.getString("Album.font", null) } ?: Letter.Bold
         val position = AlbumPosition.entries.firstOrNull { it.name == store.getString("Album.position", null) } ?: AlbumPosition.BottomEnd
         val color = if (store.contains("Album.color")) store.getInt("Album.color", -1) else -1
-        return AlbumStyle(store.getString("Album.photo", "") ?: "", font, color, position)
+        return AlbumStyle(store.getString("Album.photo", "") ?: "", font, color, position,
+            loadClip("Album.live"), store.getBoolean("Album.playLive", true))
     }
     var album by mutableStateOf(loadAlbum())
         private set
@@ -284,6 +320,8 @@ internal class Preferences(private val store: SharedPreferences) {
         album = a
         store.edit {
             putString("Album.photo", a.photo)
+            putClip("Album.live", a.live)
+            putBoolean("Album.playLive", a.playLive)
             putString("Album.font", a.font.name)
             putInt("Album.color", a.color)
             putString("Album.position", a.position.name)
@@ -302,7 +340,8 @@ internal class Preferences(private val store: SharedPreferences) {
             putBoolean(p+"power", s.battery)
             putBoolean(p+"seconds", s.seconds)
             putBoolean(p+"twelve", s.twelve)
-            if (s.face.motion != null) {
+            if (s.face == Face.Video) putClip("Video.clip", s.clip)
+            if (s.face.motion != null || s.face == Face.Video) {
                 putBoolean(p+"animateBackground", s.animateBackground)
                 putBoolean(p+"englishDate", s.englishDate)
             }

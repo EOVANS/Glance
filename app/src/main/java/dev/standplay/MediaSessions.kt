@@ -4,6 +4,7 @@ import android.app.NotificationManager
 import android.content.*
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
 import android.media.MediaMetadata
 import android.media.session.*
 import android.media.session.PlaybackState.*
@@ -160,6 +161,23 @@ internal fun cachedCover(uri: Uri, maxEdge: Int): Bitmap? =
 internal fun readCover(context: Context, uri: Uri, maxEdge: Int = 1024): Bitmap? {
     if (uri.scheme != ContentResolver.SCHEME_CONTENT) return null
     cachedCover(uri, maxEdge)?.let { return it }
+    // ImageDecoder applies EXIF orientation. An embedded video is also displayed
+    // in rotation-corrected coordinates, so its poster must use the same axes.
+    if (Build.VERSION.SDK_INT >= 28) {
+        val oriented = runCatching {
+            ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { decoder, info, _ ->
+                val edge = maxOf(info.size.width, info.size.height)
+                if (edge > maxEdge) {
+                    val factor = maxEdge.toFloat() / edge
+                    decoder.setTargetSize(maxOf(1, (info.size.width * factor).toInt()), maxOf(1, (info.size.height * factor).toInt()))
+                }
+            }
+        }.getOrNull()
+        if (oriented != null) {
+            covers.put(coverKey(uri, maxEdge), oriented)
+            return oriented
+        }
+    }
     val bitmap = try {
         val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }

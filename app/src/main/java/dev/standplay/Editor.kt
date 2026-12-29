@@ -10,7 +10,11 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.drag
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.material.icons.Icons
@@ -24,13 +28,11 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
-import androidx.core.graphics.drawable.toBitmap
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.time.LocalDateTime
@@ -43,8 +45,12 @@ internal fun Editor(prefs: Preferences, face: Face, now: LocalDateTime, onClose:
     val paused = LocalStatic.current
     val pager = rememberPagerState(faces.indexOf(face).coerceAtLeast(0)) { faces.size }
     val selected = faces[pager.currentPage.coerceIn(0, faces.lastIndex)]
+    val stableTime = remember(now.toLocalDate(), now.hour, now.minute) { now }
+    fun previewTime(style: Style) = if (style.face == Face.Dial || style.left == Panel.Dial ||
+        style.right == Panel.Dial) now else stableTime
     var draft by rememberSaveable { mutableStateOf<Style?>(null) }
     var settings by rememberSaveable { mutableStateOf(false) }
+    var widget by rememberSaveable { mutableStateOf<Page?>(null) }
     var addStyle by rememberSaveable { mutableStateOf(false) }
     var jumpFace by remember { mutableStateOf<Face?>(null) }
     var deleteTarget by remember { mutableStateOf<Face?>(null) }
@@ -57,103 +63,121 @@ internal fun Editor(prefs: Preferences, face: Face, now: LocalDateTime, onClose:
         if (index >= 0) pager.scrollToPage(index)
         jumpFace = null
     }
-    BackHandler { when { settings -> settings = false; draft != null -> draft = null; addStyle -> addStyle = false; else -> onClose() } }
-    SecondaryTheme {
-    CompositionLocalProvider(LocalStatic provides true) {
-        BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black).clickable(
-            interactionSource = null, indication = null, onClick = {}).safeDrawingPadding()) {
+    val mode = when { settings -> 2; draft != null -> 1; addStyle -> 3; else -> 0 }
+    val pages = pageTransition(mode, 0, mode != 0 && widget == null, prefs.predictiveBack, "自定义") {
+        when (mode) {
+            1 -> draft = null
+            2 -> settings = false
+            3 -> addStyle = false
+        }
+    }
+    GlanceUi(prefs.appearance) {
+    CompositionLocalProvider(LocalStatic provides true, LocalBackEnabled provides (widget == null)) {
+        BoxWithConstraints(Modifier.fillMaxSize().background(ui.background).clickable(
+            interactionSource = null, indication = null, onClick = {}).secondaryInsets()) {
             val wide = maxWidth > maxHeight
-            AnimatedContent(when { settings -> 2; draft != null -> 1; addStyle -> 3; else -> 0 },
-                transitionSpec = {
-                    (fadeIn(tween(230)) + scaleIn(tween(290), .91f)) togetherWith
-                        (fadeOut(tween(160)) + scaleOut(tween(240), 1.08f))
-                }, label = "自定义") { mode ->
-                when (mode) {
-                    2 -> Options(prefs, { settings = false }, navigate)
+            pages.AnimatedContent(transitionSpec = {
+                if (targetState == 0) {
+                    returnLayers()
+                } else {
+                    (fadeIn(tween(175)) + scaleIn(spring(.88f, 420f), .945f)) togetherWith
+                        (fadeOut(tween(160)) + scaleOut(spring(.94f, 550f), 1.045f))
+                }
+            }) { page ->
+                PageLayer(dim = pages.targetState == 0 && page == pages.targetState) {
+                when (page) {
+                    2 -> Options(prefs, { settings = false }) { target ->
+                        if (target in widgets) widget = target else navigate(target)
+                    }
                     1 -> {
                         val style = draft ?: prefs[selected]
-                        CompositionLocalProvider(LocalStatic provides (paused || style.face.motion == null)) {
-                            Customize(style, now, wide, { draft = it }, { draft = null }) {
+                        CompositionLocalProvider(LocalStatic provides (paused || (style.face.motion == null && style.face != Face.Video))) {
+                            Customize(style, previewTime(style), wide, { draft = it }, { draft = null }) {
                                 prefs.save(style)
                                 apply(style.face)
                             }
                         }
                     }
-                    3 -> StyleLibrary(prefs, now, onClose = { addStyle = false }, onPick = { f ->
+                    3 -> StyleLibrary(prefs, stableTime, onClose = { addStyle = false }, onPick = { f ->
                         val added = prefs.add(f)
                         addStyle = false
                         jumpFace = f
                         if (added) Toast.makeText(context, tr("已添加「${f.title}」", "Added \"${f.title}\"", "「${f.title}」を追加しました"), Toast.LENGTH_SHORT).show()
                     })
-                    else -> Column(Modifier.fillMaxSize().padding(vertical = 6.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally) {
+                    else -> EdgePage(Modifier.fillMaxSize(), header = {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), Arrangement.SpaceBetween,
                             Alignment.CenterVertically) {
                             ChoiceIcon(false, onClose) { SubIcon(Icons.Rounded.Close, tr("取消", "Cancel", "キャンセル")) }
-                            Text(selected.title, color = Color.White, fontWeight = FontWeight.Bold)
+                            Text(selected.title, color = ui.ink, fontWeight = FontWeight.Bold)
                             ChoiceIcon(false, { settings = true }) { SubIcon(Icons.Rounded.Settings, tr("设置", "Settings", "設定")) }
                         }
-                        HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth(),
-                            contentPadding = PaddingValues(horizontal = this@BoxWithConstraints.maxWidth * if (wide) .2f else .11f),
-                            pageSpacing = 16.dp) { index ->
-                            val f = faces[index]
-                            var pullY by remember(f) { mutableFloatStateOf(0f) }
-                            var pullJob by remember(f) { mutableStateOf<Job?>(null) }
-                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Box(Modifier.graphicsLayer {
-                                    val distance = abs(pager.currentPage - index + pager.currentPageOffsetFraction).coerceIn(0f, 1f)
-                                    scaleX = 1f - distance * .12f
-                                    scaleY = scaleX
-                                    val lift = (-pullY / 320.dp.toPx()).coerceIn(0f, .5f)
-                                    alpha = (1f - distance * .61f) * (1f - lift)
-                                    translationY = pullY
-                                }.aspectRatio(if (wide) 2.1f else .55f).clip(RoundedCornerShape(22.dp))
-                                    .border(1.dp, Color.White.copy(.25f), RoundedCornerShape(22.dp)).clickable { apply(f) }
-                                    .then(if (index == pager.currentPage) Modifier.pointerInput(f, faces.size) {
-                                        awaitEachGesture {
-                                            val down = awaitFirstDown(requireUnconsumed = false)
-                                            var total = Offset.Zero
-                                            var vertical = false
-                                            while (true) {
-                                                val event = awaitPointerEvent()
-                                                val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                                                if (change.isConsumed && !vertical) break
-                                                if (!change.isConsumed) total += change.positionChange()
-                                                if (!vertical) {
-                                                    if (abs(total.y) > viewConfiguration.touchSlop && abs(total.y) > abs(total.x) * 1.2f) vertical = true
-                                                    else if (abs(total.x) > viewConfiguration.touchSlop) break
-                                                }
-                                                if (vertical) {
-                                                    change.consume()
-                                                    pullJob?.cancel()
-                                                    pullY = total.y.coerceAtMost(0f)
-                                                }
-                                                if (!change.pressed) {
-                                                    if (vertical && total.y < -56.dp.toPx()) {
-                                                        if (faces.size > 1) deleteTarget = f
-                                                        else Toast.makeText(context, tr("至少保留一个样式", "Keep at least one style", "スタイルは最低1つ必要です"), Toast.LENGTH_SHORT).show()
+                    }) { insets ->
+                        Column(Modifier.fillMaxSize().padding(insets).padding(bottom = 6.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally) {
+                            HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth(),
+                                contentPadding = PaddingValues(horizontal = this@BoxWithConstraints.maxWidth * if (wide) .2f else .11f),
+                                key = { faces[it] }, pageSpacing = 16.dp,
+                                flingBehavior = PagerDefaults.flingBehavior(pager, snapAnimationSpec = spring(.91f, 455f))) { index ->
+                                val f = faces[index]
+                                var pullY by remember(f) { mutableFloatStateOf(0f) }
+                                var pullJob by remember(f) { mutableStateOf<Job?>(null) }
+                                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                    Box(Modifier.graphicsLayer {
+                                        val distance = abs(pager.currentPage - index + pager.currentPageOffsetFraction).coerceIn(0f, 1f)
+                                        scaleX = 1f - distance * .12f
+                                        scaleY = scaleX
+                                        val lift = (-pullY / 320.dp.toPx()).coerceIn(0f, .5f)
+                                        alpha = (1f - distance * .61f) * (1f - lift)
+                                        translationY = pullY
+                                    }.aspectRatio(if (wide) 2.1f else .55f).clip(RoundedCornerShape(22.dp))
+                                        .border(1.dp, ui.ink.copy(.25f), RoundedCornerShape(22.dp)).clickable { apply(f) }
+                                        .then(if (index == pager.currentPage) Modifier.pointerInput(f, faces.size) {
+                                            awaitEachGesture {
+                                                val down = awaitFirstDown(requireUnconsumed = false)
+                                                var total = Offset.Zero
+                                                var vertical = false
+                                                while (true) {
+                                                    val event = awaitPointerEvent()
+                                                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                                    if (change.isConsumed && !vertical) break
+                                                    if (!change.isConsumed) total += change.positionChange()
+                                                    if (!vertical) {
+                                                        if (abs(total.y) > viewConfiguration.touchSlop && abs(total.y) > abs(total.x) * 1.2f) vertical = true
+                                                        else if (abs(total.x) > viewConfiguration.touchSlop) break
                                                     }
-                                                    break
+                                                    if (vertical) {
+                                                        change.consume()
+                                                        pullJob?.cancel()
+                                                        pullY = total.y.coerceAtMost(0f)
+                                                    }
+                                                    if (!change.pressed) {
+                                                        if (vertical && total.y < -56.dp.toPx()) {
+                                                            if (faces.size > 1) deleteTarget = f
+                                                            else Toast.makeText(context, tr("至少保留一个样式", "Keep at least one style", "スタイルは最低1つ必要です"), Toast.LENGTH_SHORT).show()
+                                                        }
+                                                        break
+                                                    }
+                                                }
+                                                if (pullY != 0f) pullJob = scope.launch {
+                                                    animate(pullY, 0f, animationSpec = spring(dampingRatio = .86f, stiffness = 430f)) { v, _ -> pullY = v }
                                                 }
                                             }
-                                            if (pullY != 0f) pullJob = scope.launch {
-                                                animate(pullY, 0f, animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) { v, _ -> pullY = v }
-                                            }
+                                        } else Modifier)) {
+                                        CompositionLocalProvider(LocalStatic provides
+                                            (paused || (f.motion == null && f != Face.Video) || pager.isScrollInProgress || index != pager.settledPage)) {
+                                            ClockFace(previewTime(prefs[f]), prefs[f])
                                         }
-                                    } else Modifier)) {
-                                    CompositionLocalProvider(LocalStatic provides
-                                        (paused || f.motion == null || index != pager.currentPage)) {
-                                        ClockFace(now, prefs[f])
                                     }
                                 }
                             }
-                        }
-                        Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Choice(tr("自定义", "Customize", "カスタマイズ")) { draft = prefs[selected] }
-                            Choice(tr("使用此样式", "Use this style", "このスタイルを使う"), true) { apply(selected) }
-                            Choice(tr("添加样式", "Add style", "スタイルを追加")) { addStyle = true }
+                            Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Choice(tr("自定义", "Customize", "カスタマイズ")) { draft = prefs[selected] }
+                                Choice(tr("使用此样式", "Use this style", "このスタイルを使う"), true) { apply(selected) }
+                                Choice(tr("添加样式", "Add style", "スタイルを追加")) { addStyle = true }
+                            }
                         }
                     }
+                }
                 }
             }
             val target = deleteTarget
@@ -173,36 +197,72 @@ internal fun Editor(prefs: Preferences, face: Face, now: LocalDateTime, onClose:
                 }, onDismiss = { deleteTarget = null })
         }
     }
+        SettingsWidget(widget, prefs, now, dismiss = { widget = null }, edit = {
+            widget = null
+            settings = false
+        })
+    }
 }
+
+// Keep the settings list mounted below the full-screen widget, including its scroll position.
+@Composable
+private fun SettingsWidget(page: Page?, prefs: Preferences, now: LocalDateTime,
+                           dismiss: () -> Unit, edit: () -> Unit) {
+    val overlay = pageTransition(page, null, page != null, prefs.predictiveBack, "设置小组件", dismiss)
+    val shade by overlay.animateFloat(transitionSpec = { tween(BackMillis) }, label = "遮罩") {
+        if (it == null) 0f else UnderlayDim
+    }
+    if (overlay.currentState != null || overlay.targetState != null) {
+        Spacer(Modifier.fillMaxSize().drawBehind { drawRect(Color.Black.copy(alpha = shade)) }
+            .clickable(interactionSource = null, indication = null, onClick = {}))
+    }
+    overlay.AnimatedVisibility({ it != null },
+        enter = slideInHorizontally(spring(.93f, 340f)) { it / 3 } + fadeIn(tween(265)),
+        exit = returnExit()) {
+        val item = overlay.currentState ?: overlay.targetState ?: return@AnimatedVisibility
+        PageLayer {
+            Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures(onLongPress = { edit() }) }
+                .pointerInput(item) {
+                    var dy = 0f
+                    detectVerticalDragGestures(onDragStart = { dy = 0f }, onDragEnd = {
+                        if (abs(dy) > 42.dp.toPx() && (item != Page.Weather || dy > 0)) dismiss()
+                    }) { change, delta -> change.consume(); dy += delta }
+                }) {
+                Widget(item, now, active = !LocalStatic.current && page == item)
+            }
+        }
+    }
 }
 
 @Composable
 private fun StyleLibrary(prefs: Preferences, now: LocalDateTime, onClose: () -> Unit, onPick: (Face) -> Unit) {
-    Column(Modifier.fillMaxSize().padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    EdgePage(Modifier.fillMaxSize(), header = {
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             ChoiceIcon(false, onClose) { SubIcon(Icons.Rounded.Close, tr("返回", "Back", "戻る")) }
-            Text(tr("添加样式", "Add style", "スタイルを追加"), color = Color.White, fontWeight = FontWeight.Bold)
+            Text(tr("添加样式", "Add style", "スタイルを追加"), color = ui.ink, fontWeight = FontWeight.Bold)
             Spacer(Modifier.size(42.dp))
         }
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)
-            .padding(top = 8.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(tr("从样式库中自由选择要加入预览廊的样式，已添加的样式会直接定位。",
+    }) { insets ->
+        LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp),
+            contentPadding = PaddingValues(top = insets.calculateTopPadding() + 8.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            item { Text(tr("从样式库中自由选择要加入预览廊的样式，已添加的样式会直接定位。",
                 "Choose freely from the style library to add to the carousel; styles already added are located directly.",
-                "スタイルライブラリから自由に選んで追加できます。追加済みのスタイルはそのまま移動します。"), color = Color.LightGray, fontSize = 13.sp)
-            Face.entries.chunked(2).forEach { pair ->
+                "スタイルライブラリから自由に選んで追加できます。追加済みのスタイルはそのまま移動します。"), color = ui.note, fontSize = 13.sp)
+            }
+            items(Face.entries.chunked(2), key = { it.first().name }) { pair ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     pair.forEach { f ->
                         val added = f in prefs.faces
-                        Column(Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).background(Color(0xFF171A19))
+                        Column(Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).background(ui.surface)
                             .clickable { onPick(f) }.padding(8.dp)) {
                             Box(Modifier.fillMaxWidth().aspectRatio(2.12f).clip(RoundedCornerShape(16.dp))
-                                .border(1.dp, Color.White.copy(.18f), RoundedCornerShape(16.dp))) {
+                                .border(1.dp, ui.ink.copy(.18f), RoundedCornerShape(16.dp))) {
                                 CompositionLocalProvider(LocalStatic provides true) { ClockFace(now, prefs[f]) }
                             }
                             Row(Modifier.fillMaxWidth().padding(top = 8.dp, start = 4.dp, end = 4.dp),
                                 Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                                Text(f.title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-                                Text(if (added) tr("已添加", "Added", "追加済み") else tr("添加", "Add", "追加"), color = if (added) Color.Gray else Sage, fontSize = 13.sp)
+                                Text(f.title, color = ui.ink, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                                Text(if (added) tr("已添加", "Added", "追加済み") else tr("添加", "Add", "追加"), color = if (added) ui.note else ui.accent, fontSize = 13.sp)
                             }
                         }
                     }
@@ -217,63 +277,75 @@ private fun StyleLibrary(prefs: Preferences, now: LocalDateTime, onClose: () -> 
 internal fun AlbumEditor(prefs: Preferences, now: LocalDateTime, onClose: () -> Unit) {
     var draft by rememberSaveable { mutableStateOf(prefs.album) }
     var colorEdit by remember { mutableStateOf(false) }
-    val context = LocalContext.current
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            try {
-                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                draft = draft.copy(photo = uri.toString())
-            } catch (_: SecurityException) {
-                Toast.makeText(context, tr("无法保存图片访问权限，请换一张本地图片", "Cannot keep access to this image; try a local picture", "画像のアクセス権を保持できません。端末内の画像を選んでください"), Toast.LENGTH_SHORT).show()
-            }
-        }
+    var busy by remember { mutableStateOf(false) }
+    val pick = rememberMediaPicker(ImportKind.Photo, busy, { busy = it }) { photo, clip ->
+        draft = draft.copy(photo = photo, live = clip, playLive = true)
     }
-    SecondaryTheme {
+    val companion = rememberMediaPicker(ImportKind.Companion, busy, { busy = it }) { _, clip ->
+        draft = draft.copy(live = clip, playLive = true)
+    }
+    val paused = LocalStatic.current
+    GlanceUi(prefs.appearance) {
         CompositionLocalProvider(LocalStatic provides true) {
-            BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black).clickable(
-                interactionSource = null, indication = null, onClick = {}).safeDrawingPadding()) {
+            BoxWithConstraints(Modifier.fillMaxSize().background(ui.background).clickable(
+                interactionSource = null, indication = null, onClick = {}).secondaryInsets()) {
                 val wide = maxWidth > maxHeight
-                Column(Modifier.fillMaxSize().padding(vertical = 6.dp)) {
+                EdgePage(Modifier.fillMaxSize(), header = {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), Arrangement.SpaceBetween,
                         Alignment.CenterVertically) {
                         ChoiceIcon(false, onClose) { SubIcon(Icons.Rounded.Close, tr("取消修改", "Cancel changes", "変更をキャンセル")) }
-                        Text(tr("图片背景", "Photo background", "画像の背景"), color = Color.White, fontWeight = FontWeight.Bold)
-                        ChoiceIcon(true, { prefs.saveAlbum(draft); onClose() }) { SubIcon(Icons.Rounded.Check, tr("保存", "Save", "保存")) }
+                        Text(tr("图片背景", "Photo background", "画像の背景"), color = ui.ink, fontWeight = FontWeight.Bold)
+                        ChoiceIcon(true, { prefs.saveAlbum(draft); onClose() }, enabled = !busy) { SubIcon(Icons.Rounded.Check, tr("保存", "Save", "保存")) }
                     }
+                }) { insets ->
                     @Composable fun preview(modifier: Modifier) {
                         Box(modifier.padding(10.dp), contentAlignment = Alignment.Center) {
                             Box(Modifier.aspectRatio(2.12f).clip(RoundedCornerShape(18.dp))
-                                .border(1.dp, Color.White.copy(.75f), RoundedCornerShape(18.dp))) {
-                                Album(now, draft)
+                                .border(1.dp, ui.ink.copy(.75f), RoundedCornerShape(18.dp))) {
+                                CompositionLocalProvider(LocalStatic provides paused) { Album(now, draft) }
                             }
                         }
                     }
                     @Composable fun controls(modifier: Modifier) {
-                        Column(modifier.padding(horizontal = 12.dp).verticalScroll(rememberScrollState())
+                        val scroll = rememberScrollState()
+                        Column(modifier.padding(horizontal = 12.dp).graphicsLayer().verticalScroll(scroll)
+                            .then(if (wide) Modifier.padding(insets) else Modifier)
                             .padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(tr("图片", "Picture", "画像"), color = Sage)
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Choice(tr("选择图片", "Choose picture", "画像を選択")) { picker.launch(arrayOf("image/*")) }
-                                if (draft.photo.isNotBlank()) Choice(tr("使用默认图片", "Use default picture", "デフォルト画像を使う")) { draft = draft.copy(photo = "") }
+                            Text(tr("图片", "Picture", "画像"), color = ui.accent)
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Choice(tr("选择图片或实况", "Photo or Motion Photo", "写真・モーションフォト"), true, enabled = !busy, click = pick)
+                                if (draft.photo.isNotBlank()) Choice(tr("默认图片", "Default photo", "標準画像"), enabled = !busy) {
+                                    draft = draft.copy(photo = "", live = null, playLive = true)
+                                }
                             }
-                            Text(if (draft.photo.isBlank()) tr("当前使用内置冰川图片", "Using built-in glacier photo", "内蔵の氷河画像を使用中") else tr("当前使用自定义图片", "Using custom picture", "カスタム画像を使用中"),
-                                color = Color.LightGray, fontSize = 13.sp)
-                            Text(tr("字体", "Font", "フォント"), color = Sage)
+                            if (busy) Text(tr("正在读取…", "Reading…", "読み込み中…"), color = ui.note)
+                            else if (draft.photo.isNotBlank()) {
+                                if (draft.live != null) {
+                                    Toggle(tr("播放实况", "Play motion", "モーションを再生"), draft.playLive) {
+                                        draft = draft.copy(playLive = !draft.playLive)
+                                    }
+                                    Choice(tr("取消配对", "Unpair video", "動画を解除")) { draft = draft.copy(live = null) }
+                                } else {
+                                    Text(tr("当前为静态照片。如实况视频单独保存，可手动配对。", "Still photo. You can pair a separate motion clip.", "静止画です。別の動画をペアにできます。"), color = ui.note, fontSize = 13.sp)
+                                    Choice(tr("配对实况视频", "Pair video", "動画をペアにする"), click = companion)
+                                }
+                            }
+                            Text(tr("字体", "Font", "フォント"), color = ui.accent)
                             Letter.entries.forEach { font ->
                                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                                    .background(if (font == draft.font) Color(0xFF223348) else Color(0xFF242625))
+                                    .background(if (font == draft.font) ui.selected else ui.surface)
                                     .clickable { draft = draft.copy(font = font) }.padding(12.dp),
                                     horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                     ChoiceMark(draft.font == font)
-                                    Text(font.title, color = Color.White)
+                                    Text(font.title, color = ui.ink)
                                     CompositionLocalProvider(LocalStyle provides LocalStyle.current.copy(font = font)) {
-                                        Digits("9:41", Color.White, Modifier.size(84.dp, 36.dp))
+                                        Digits("9:41", ui.ink, Modifier.size(84.dp, 36.dp))
                                     }
                                 }
                             }
-                            Text(tr("颜色", "Color", "色"), color = Sage)
+                            Text(tr("颜色", "Color", "色"), color = ui.accent)
                             ColorRow(tr("时钟颜色", "Clock color", "時計の色"), Color(draft.color), draft.color != 0xFFFFFFFF.toInt()) { colorEdit = true }
-                            Text(tr("位置", "Position", "位置"), color = Sage)
+                            Text(tr("位置", "Position", "位置"), color = ui.accent)
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 AlbumPosition.entries.forEach { pos ->
                                     Choice(pos.title, pos == draft.position) { draft = draft.copy(position = pos) }
@@ -283,9 +355,9 @@ internal fun AlbumEditor(prefs: Preferences, now: LocalDateTime, onClose: () -> 
                         }
                     }
                     if (wide) Row(Modifier.fillMaxSize()) {
-                        preview(Modifier.weight(1.6f).fillMaxHeight())
+                        preview(Modifier.weight(1.6f).fillMaxHeight().padding(insets))
                         controls(Modifier.weight(1f).fillMaxHeight())
-                    } else Column(Modifier.fillMaxSize()) {
+                    } else Column(Modifier.fillMaxSize().padding(insets)) {
                         preview(Modifier.fillMaxWidth().heightIn(max = 210.dp))
                         controls(Modifier.fillMaxWidth().weight(1f))
                     }
@@ -302,6 +374,10 @@ internal fun AlbumEditor(prefs: Preferences, now: LocalDateTime, onClose: () -> 
 private fun Customize(style: Style, now: LocalDateTime, wide: Boolean, update: (Style) -> Unit,
                       cancel: () -> Unit, save: () -> Unit) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    var busy by remember { mutableStateOf(false) }
+    val chooseVideo = rememberMediaPicker(ImportKind.Video, busy, { busy = it }) { _, clip ->
+        update(style.copy(clip = clip, animateBackground = true))
+    }
     var colorEdit by remember { mutableStateOf<Pair<String, Color>?>(null) }
     val context = LocalContext.current
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -314,32 +390,43 @@ private fun Customize(style: Style, now: LocalDateTime, wide: Boolean, update: (
             }
         }
     }
-    Column(Modifier.fillMaxSize().imePadding()) {
+    EdgePage(Modifier.fillMaxSize(), header = {
         Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             ChoiceIcon(false, cancel) { SubIcon(Icons.Rounded.Close, tr("取消修改", "Cancel changes", "変更をキャンセル")) }
             Tabs(listOf(tr("样式", "Style", "スタイル"), tr("颜色", "Color", "色"), tr("字体", "Font", "フォント"), tr("控件", "Widgets", "表示項目")),
                 tab, Modifier.weight(1f).padding(horizontal = 8.dp)) { tab = it }
-            ChoiceIcon(true, save) { SubIcon(Icons.Rounded.Check, tr("保存并使用", "Save and apply", "保存して適用")) }
+            ChoiceIcon(true, save, enabled = !busy) { SubIcon(Icons.Rounded.Check, tr("保存并使用", "Save and apply", "保存して適用")) }
         }
+    }) { insets ->
         @Composable fun preview(modifier: Modifier) {
             Box(modifier.padding(10.dp), contentAlignment = Alignment.Center) {
                 Box(Modifier.aspectRatio(2.12f).clip(RoundedCornerShape(18.dp))
-                    .border(1.dp, Color.White.copy(.75f), RoundedCornerShape(18.dp))) {
-                    Crossfade(style, animationSpec = tween(175), label = "样式预览") { ClockFace(now, it) }
+                    .border(1.dp, ui.ink.copy(.75f), RoundedCornerShape(18.dp))) {
+                    ClockFace(now, style)
                 }
             }
         }
         @Composable fun choices(modifier: Modifier) {
-            Column(modifier.padding(horizontal = 12.dp).verticalScroll(rememberScrollState())
-                .padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(modifier.padding(horizontal = 12.dp).graphicsLayer().verticalScroll(rememberScrollState())
+                .then(if (wide) Modifier.padding(insets) else Modifier).padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 when(tab) {
                     0 -> {
-                        Text(style.face.title, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                        if (style.face.motion != null) {
+                        Text(style.face.title, color = ui.ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        if (style.face == Face.Video) {
+                            Text(if (busy) tr("正在检查视频…", "Checking clip…", "確認中…")
+                                else tr("小于 15 秒，静音循环播放", "Under 15 seconds, loops silently", "15秒未満・消音ループ"),
+                                color = ui.note, fontSize = 13.sp)
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Choice(if (style.clip == null) tr("导入视频", "Import video", "動画を読み込む") else
+                                    tr("更换视频", "Replace clip", "動画を変更"), true, enabled = !busy, click = chooseVideo)
+                                if (style.clip != null) Choice(tr("移除", "Remove", "削除"), enabled = !busy) { update(style.copy(clip = null)) }
+                            }
+                        }
+                        if (style.face.motion != null || style.face == Face.Video) {
                             Toggle(tr("动态背景", "Animate background", "背景アニメーション"), style.animateBackground) {
                                 update(style.copy(animateBackground = !style.animateBackground))
                             }
-                            if (style.date && appLang != AppLang.En)
+                            if (style.face.motion != null && style.date && appLang != AppLang.En)
                                 Toggle(tr("英文日期", "English date", "英語の日付"), style.englishDate) {
                                     update(style.copy(englishDate = !style.englishDate))
                                 }
@@ -353,19 +440,19 @@ private fun Customize(style: Style, now: LocalDateTime, wide: Boolean, update: (
                         Choice(tr("重置为默认样式", "Reset to default style", "デフォルトに戻す")) { update(Style(style.face)) }
                     }
                     1 -> {
-                        Text(tr("配色", "Palette", "配色"), color = Color.White)
+                        Text(tr("配色", "Palette", "配色"), color = ui.ink)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             style.face.palettes.forEachIndexed { i, scheme ->
                                 Box(Modifier.size(43.dp).clip(CircleShape).background(scheme.bg).border(
                                     if (style.palette == i) 2.dp else 1.dp,
-                                    if (style.palette == i) Color.White else Color.Gray, CircleShape)
+                                    if (style.palette == i) ui.ink else ui.note, CircleShape)
                                     .clickable { update(style.copy(palette = i, customBg = null, customInk = null, customAccent = null)) },
                                     contentAlignment = Alignment.Center) {
                                     Text("12", color = scheme.fg, fontWeight = FontWeight.Black)
                                 }
                             }
                         }
-                        Text(tr("自定义颜色", "Custom colors", "カスタムカラー"), color = Color(0xFF9A9A9A), fontSize = 13.sp)
+                        Text(tr("自定义颜色", "Custom colors", "カスタムカラー"), color = ui.note, fontSize = 13.sp)
                         ColorRow(tr("背景", "Background", "背景"), style.colors.bg, style.customBg != null) { colorEdit = "bg" to style.colors.bg }
                         ColorRow(tr("文字", "Text", "文字"), style.colors.fg, style.customInk != null) { colorEdit = "fg" to style.colors.fg }
                         ColorRow(tr("强调色", "Accent", "アクセント"), style.colors.accent, style.customAccent != null) { colorEdit = "accent" to style.colors.accent }
@@ -374,10 +461,10 @@ private fun Customize(style: Style, now: LocalDateTime, wide: Boolean, update: (
                     }
                     2 -> Letter.entries.forEach { font ->
                         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                            .background(if (font == style.font) Color(0xFF223348) else Color(0xFF242625))
+                            .background(if (font == style.font) ui.selected else ui.surface)
                             .clickable { update(style.copy(font = font)) }.padding(12.dp),
                             horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            val ink = Color.White
+                            val ink = ui.ink
                             ChoiceMark(style.font == font)
                             Text(font.title, color = ink)
                             CompositionLocalProvider(LocalStyle provides style.copy(font = font)) {
@@ -415,7 +502,7 @@ private fun Customize(style: Style, now: LocalDateTime, wide: Boolean, update: (
                         if (Panel.Arrow in panels) FlowRow {
                             symbols.forEachIndexed { i, icon ->
                                 IconButton({ update(style.copy(symbol = i)) }) {
-                                    SubIcon(icon, tr("方向图标 ${i+1}", "Direction icon ${i+1}", "方向アイコン ${i+1}"), tint = if (style.symbol == i) Sage else Color.Gray)
+                                    SubIcon(icon, tr("方向图标 ${i+1}", "Direction icon ${i+1}", "方向アイコン ${i+1}"), tint = if (style.symbol == i) ui.accent else ui.note)
                                 }
                             }
                         }
@@ -424,9 +511,9 @@ private fun Customize(style: Style, now: LocalDateTime, wide: Boolean, update: (
             }
         }
         if (wide) Row(Modifier.fillMaxSize()) {
-            preview(Modifier.weight(1.6f).fillMaxHeight())
+            preview(Modifier.weight(1.6f).fillMaxHeight().padding(insets))
             key(tab) { choices(Modifier.weight(1f).fillMaxHeight()) }
-        } else Column(Modifier.fillMaxSize()) {
+        } else Column(Modifier.fillMaxSize().padding(insets)) {
             preview(Modifier.fillMaxWidth().heightIn(max = 210.dp))
             key(tab) { choices(Modifier.fillMaxWidth().weight(1f)) }
         }
@@ -456,15 +543,15 @@ private fun Field(name: String, value: String, limit: Int, change: (String) -> U
 
 @Composable
 private fun ColorRow(label: String, color: Color, custom: Boolean, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xFF1D211F))
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(ui.surface)
         .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(label, color = Color(0xFFE8E8E8), fontSize = 16.sp)
-            if (custom) Text(tr("已自定义", "Customized", "カスタム済み"), color = Sage, fontSize = 12.sp)
+            Text(label, color = ui.ink, fontSize = 16.sp)
+            if (custom) Text(tr("已自定义", "Customized", "カスタム済み"), color = ui.accent, fontSize = 12.sp)
         }
         Box(Modifier.size(34.dp).clip(CircleShape).background(color)
-            .border(1.dp, Color.White.copy(.35f), CircleShape))
+            .border(1.dp, ui.ink.copy(.35f), CircleShape))
     }
 }
 
@@ -585,115 +672,9 @@ private fun Swatches(selected: Color, onPick: (Color) -> Unit) {
 
 @Composable
 private fun Toggle(label: String, on: Boolean, change: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xFF1D211F))
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(ui.surface)
         .clickable(onClick = change).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f), color = Color(0xFFE8E8E8))
+        Text(label, Modifier.weight(1f), color = ui.ink)
         ChoiceSwitch(on, change)
-    }
-}
-
-private enum class SettingsTab {
-    General, Notices, Widgets, Styles;
-    fun title(): String = when (this) {
-        General -> tr("通用", "General", "一般")
-        Notices -> tr("音乐与通知", "Music & Notifications", "音楽と通知")
-        Widgets -> tr("小组件", "Widgets", "ウィジェット")
-        Styles -> tr("样式", "Styles", "スタイル")
-    }
-    fun icon(): ImageVector = when (this) {
-        General -> Icons.Rounded.Tune
-        Notices -> Icons.Rounded.Notifications
-        Widgets -> Icons.Rounded.Widgets
-        Styles -> Icons.Rounded.Palette
-    }
-}
-
-@Composable
-internal fun Options(prefs: Preferences, close: () -> Unit, navigate: (Page) -> Unit) {
-    val context = LocalContext.current
-    val media = LocalPlayback.current
-    var scenes by rememberSaveable { mutableStateOf(false) }
-    var tab by rememberSaveable { mutableStateOf(SettingsTab.General) }
-    if (scenes) {
-        BackHandler { scenes = false }
-        WeatherGallery { scenes = false }
-        return
-    }
-    Row(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        Column(Modifier.width(72.dp).fillMaxHeight().clip(RoundedCornerShape(26.dp)).background(Color(0xFF141716))
-            .padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            ChoiceIcon(false, close) { SubIcon(Icons.Rounded.Close, tr("关闭设置", "Close settings", "設定を閉じる")) }
-            Spacer(Modifier.height(2.dp))
-            SettingsTab.entries.forEach { item ->
-                val active = item == tab
-                Box(Modifier.size(48.dp).clip(RoundedCornerShape(16.dp))
-                    .background(if (active) Sage else Color.Transparent)
-                    .clickable { tab = item }, contentAlignment = Alignment.Center) {
-                    SubIcon(item.icon(), item.title(), Modifier.size(24.dp),
-                        tint = if (active) Color(0xFF0E160F) else Color.White.copy(.58f))
-                }
-            }
-            Spacer(Modifier.weight(1f))
-        }
-        Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())
-            .padding(top = 2.dp, bottom = 10.dp, end = 6.dp)) {
-            Column(Modifier.widthIn(max = 640.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(tab.title(), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 24.sp)
-                when (tab) {
-                    SettingsTab.General -> {
-                        Text(tr("屏幕与显示", "Screen & display", "画面と表示"), color = Sage, fontSize = 13.sp)
-                        Toggle(tr("屏幕常亮", "Keep screen on", "画面を常時点灯"), prefs.keep, prefs::toggleKeep)
-                        Toggle(tr("夜间调暗    22:00 – 07:00", "Night dimming    22:00 – 07:00", "夜間の暗転    22:00 – 07:00"), prefs.dim, prefs::toggleDim)
-                        Text(tr("夜间时段将窗口亮度降至 9%，进入编辑器时恢复系统亮度。",
-                            "During night hours the window brightness is lowered to 9%; system brightness is restored while editing.",
-                            "夜間はウィンドウの明るさを 9% に下げ、編集時はシステムの明るさに戻します。"), color = Color.LightGray, fontSize = 13.sp)
-                    }
-                    SettingsTab.Notices -> {
-                        Text(tr("通知使用权用于连接系统播放器和显示新通知。消息只在前台显示，不保存、不上传。",
-                            "Notification access connects to system players and shows new notifications. Messages are shown in the foreground only and are never saved or uploaded.",
-                            "通知アクセスはシステムのプレーヤーに接続し、新しい通知を表示するために使われます。メッセージは前面時のみ表示され、保存も送信もされません。"), color = Color.LightGray, fontSize = 13.sp)
-                        Choice(if (media.allowed) tr("已授权 · 管理通知使用权", "Granted · Manage notification access", "許可済み · 通知アクセスを管理") else tr("授予通知使用权", "Grant notification access", "通知アクセスを許可"), true) { requestMedia(context) }
-                        Toggle(tr("全屏通知", "Full-screen notifications", "全画面通知"), prefs.notices, prefs::toggleNotices)
-                        Choice(tr("预览通知动画", "Preview notification animation", "通知アニメーションをプレビュー")) {
-                            Notices.current = Notice("standplay-preview", "Glance",
-                                context.applicationInfo.loadIcon(context.packageManager).toBitmap(240, 240),
-                                "Glance", tr("这是一条通知动效预览", "This is a notification animation preview", "通知アニメーションのプレビューです"))
-                        }
-                        if (prefs.notices) {
-                            Toggle(tr("显示发送者与正文", "Show sender and message", "送信者と本文を表示"), prefs.details, prefs::toggleDetails)
-                            Toggle(tr("前台请求隐藏系统横幅", "Ask to hide system banners in foreground", "前面時はシステムバナーを非表示に"), prefs.hush, prefs::toggleHush)
-                            Text(tr("此请求可能同时静音、关闭振动。部分系统仍会显示横幅。离开应用即撤销请求。",
-                                "This request may also mute sounds and vibration. Some systems still show banners. It is revoked when you leave the app.",
-                                "この要求により消音・振動オフになる場合があります。バナーが表示され続けるシステムもあります。アプリを離れると解除されます。"), color = Color.LightGray, fontSize = 13.sp)
-                        }
-                    }
-                    SettingsTab.Widgets -> {
-                        Choice(tr("预览天气动效", "Preview weather effects", "天気エフェクトをプレビュー")) { scenes = true }
-                        Text(tr("小组件页面", "Widget pages", "ウィジェットページ"), color = Sage, fontSize = 13.sp)
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            widgets.forEach { page -> Choice(pageTitle(page)) { navigate(page) } }
-                        }
-                    }
-                    SettingsTab.Styles -> {
-                        Text(tr("样式管理", "Style management", "スタイル管理"), color = Sage, fontSize = 13.sp)
-                        if (prefs.deleted.isNotEmpty()) {
-                            Choice(tr("恢复已删除的样式（${prefs.deleted.size}）", "Restore deleted styles (${prefs.deleted.size})", "削除したスタイルを復元（${prefs.deleted.size}）")) {
-                                prefs.restoreFaces()
-                                Toast.makeText(context, tr("已恢复已删除的样式", "Deleted styles restored", "削除したスタイルを復元しました"), Toast.LENGTH_SHORT).show()
-                            }
-                        } else {
-                            Text(tr("暂无已删除的样式。在样式选择器中上滑可删除，点「添加样式」可重新添加。",
-                                "No deleted styles. Swipe up on a style to delete it, or tap \"Add style\" to add it back.",
-                                "削除したスタイルはありません。スタイル選択で上スワイプで削除、「スタイルを追加」で追加できます。"), color = Color.LightGray, fontSize = 13.sp)
-                        }
-                        Text("Glance v${BuildConfig.VERSION_NAME} · " + tr("饮水记录与录音保存在本机。",
-                            "Hydration logs and recordings are stored on this device.",
-                            "水分記録と録音は端末内に保存されます。"), color = Color.Gray, fontSize = 13.sp)
-                    }
-                }
-            }
-        }
     }
 }

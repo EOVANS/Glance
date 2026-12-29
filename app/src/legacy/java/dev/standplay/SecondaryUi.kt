@@ -1,6 +1,7 @@
 package dev.standplay
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -18,6 +19,31 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+
+internal const val usesCoui = false
+
+@Composable
+internal fun LicenseFilters(selected: ProjectGroup, select: (ProjectGroup) -> Unit, query: String, edit: (String) -> Unit) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ProjectGroup.entries.forEach { group ->
+                FilterChip(selected == group, { select(group) }, { Text(group.title) },
+                    leadingIcon = { Icon(group.icon, null, Modifier.size(16.dp)) })
+            }
+        }
+        OutlinedTextField(query, edit, Modifier.fillMaxWidth(), placeholder = { Text(licenseSearchHint) }, singleLine = true)
+    }
+}
+
+@Composable
+internal fun EdgePage(
+    modifier: Modifier, header: @Composable () -> Unit, content: @Composable (PaddingValues) -> Unit
+) {
+    Column(modifier.background(ui.background).windowInsetsPadding(topSafeArea)) {
+        Box(Modifier.fillMaxWidth().padding(vertical = 6.dp)) { header() }
+        Box(Modifier.fillMaxWidth().weight(1f)) { content(PaddingValues(0.dp)) }
+    }
+}
 
 @Composable internal fun SecondaryTheme(dark: Boolean = true, accent: Color? = null, content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalContentColor provides if (dark) Color(0xFFE6E0E9) else Color(0xFF1B1B1B), content = content)

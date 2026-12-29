@@ -19,6 +19,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
@@ -135,11 +136,18 @@ internal fun NoticeOverlay(item: Notice, dismiss: () -> Unit) {
     }
     BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFF121212).copy(.78f))
         .background(Color.Black.copy(move.value * .92f))
-        .clickable(interactionSource = null, indication = null, onClick = dismiss)) {
+        .clickable(interactionSource = null, indication = null, onClick = dismiss)
+        .windowInsetsPadding(topSafeArea.union(navigationSafeArea))) {
         val w = maxWidth
         val h = maxHeight
         val s = minOf(w, h)
         val wide = w > h
+        val density = LocalDensity.current
+        val gap = (s * .018f).coerceIn(4.dp, 12.dp)
+        // Keep scaled type within the available height, including two lines in landscape.
+        fun type(scale: Float, min: Int, max: Int): TextUnit = with(density) {
+            minOf((s.value * scale).coerceIn(min.toFloat(), max.toFloat()).sp.toDp(), s * (scale * 1.3f)).toSp()
+        }
         val t = move.value
         val a = enter.value
         val size = s * (.45f - .24f * t)
@@ -153,21 +161,30 @@ internal fun NoticeOverlay(item: Notice, dismiss: () -> Unit) {
             if (item.icon != null) Image(item.icon.asImageBitmap(), null, Modifier.fillMaxSize())
             else Icon(Icons.Rounded.Notifications, null, Modifier.fillMaxSize(), tint = Color.White)
         }
-        Column(Modifier.align(Alignment.Center).offset(y = s * .24f + h * (.72f * (1 - a)))
-            .graphicsLayer { alpha = (a - t * 3).coerceIn(0f, 1f) },
-            horizontalAlignment = Alignment.CenterHorizontally) {
-            Label(item.app, s * .082f, Color.White)
-            Label(tr("通知", "Notification", "通知"), s * .051f, Color.Gray)
+        if (t < 1f / 3f) {
+            Column(Modifier.align(Alignment.Center).padding(horizontal = w * .06f)
+                .offset(y = s * .26f + h * (.72f * (1 - a)))
+                .graphicsLayer { alpha = (a - t * 3).coerceIn(0f, 1f) },
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(gap)) {
+                Text(item.app, color = Color.White, fontSize = type(.082f, 18, 48), lineHeight = 1.25.em,
+                    fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(tr("通知", "Notification", "通知"), color = Color.LightGray,
+                    fontSize = type(.051f, 14, 28), lineHeight = 1.3.em, maxLines = 1)
+            }
         }
-        val left = w * .065f + s * .26f
-        Column(Modifier.align(Alignment.CenterStart).padding(start = left, end = w * .06f)
-            .graphicsLayer { alpha = reveal.value; translationX = (1 - reveal.value) * 32.dp.toPx() }) {
-            Label(tr("刚刚", "Just now", "たった今"), s * .065f, Color.LightGray)
-            Text(item.title, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1,
-                fontSize = ((s.value * .11f).coerceIn(20f, 58f)).sp, overflow = TextOverflow.Ellipsis)
-            Text(item.message.ifBlank { tr("新通知", "New notification", "新しい通知") }, color = Color.White.copy(.8f),
-                fontSize = (s.value * .082f).coerceIn(16f, 42f).sp, maxLines = if (wide) 2 else 5,
-                overflow = TextOverflow.Ellipsis)
+        if (reveal.value > 0f) {
+            val left = w * .065f + s * .26f
+            Column(Modifier.align(Alignment.CenterStart).fillMaxWidth().padding(start = left, end = w * .06f)
+                .graphicsLayer { alpha = reveal.value; translationX = (1 - reveal.value) * 32.dp.toPx() },
+                verticalArrangement = Arrangement.spacedBy(gap)) {
+                Text(tr("刚刚", "Just now", "たった今"), color = Color.LightGray, maxLines = 1,
+                    fontSize = type(.055f, 14, 30), lineHeight = 1.3.em)
+                Text(item.title, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1,
+                    fontSize = type(.105f, 20, 58), lineHeight = 1.25.em, overflow = TextOverflow.Ellipsis)
+                Text(item.message.ifBlank { tr("新通知", "New notification", "新しい通知") },
+                    color = Color.White.copy(.8f), fontSize = type(.075f, 16, 42), lineHeight = 1.38.em,
+                    maxLines = if (wide) 2 else 5, overflow = TextOverflow.Ellipsis)
+            }
         }
     }
 }

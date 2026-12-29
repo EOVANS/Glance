@@ -14,10 +14,15 @@ android {
         applicationId = "dev.standplay.preview"
         minSdk = if (legacyUi) 26 else 31
         targetSdk = 37
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 5
+        versionName = "1.4"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildTypes {
+        debug {
+            // Keep automated gesture tests and their preferences off the user's install.
+            if (providers.gradleProperty("isolatedTest").isPresent) applicationIdSuffix = ".uitest"
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -52,4 +57,6 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
+    androidTestImplementation("androidx.test.ext:junit:1.3.0")
+    androidTestImplementation("androidx.test:runner:1.7.0")
 }

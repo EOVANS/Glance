@@ -5,9 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
-import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.animateIntAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -121,7 +120,7 @@ internal fun Widget(page: Page, now: LocalDateTime, active: Boolean = false) {
         return
     }
     val (ground, ink) = palettes.getValue(page)
-    BoxWithConstraints(Modifier.fillMaxSize().background(ground)) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(ground).windowInsetsPadding(navigationSafeArea)) {
         val wide = maxWidth > maxHeight
         val s = if (wide) minOf(maxHeight, maxWidth * .55f) else minOf(maxWidth, maxHeight * .62f)
         Column(Modifier.fillMaxSize().padding(horizontal = maxWidth * .055f, vertical = maxHeight * .06f)) {
@@ -146,21 +145,17 @@ internal fun Widget(page: Page, now: LocalDateTime, active: Boolean = false) {
     }
 }
 
-// 与其他小组件保持同一套语言：环形进度 + 主题字体百分比 + 状态说明
+internal val BatteryBolt: ImageVector get() = Icons.Rounded.Bolt
 @Composable
 internal fun BatteryCard(info: BatteryInfo, modifier: Modifier = Modifier) {
     val style = LocalStyle.current
     val (_, fg, accent) = style.colors
     val shown = info.percent in 0..100
     val percent by animateIntAsState(if (shown) info.percent else 0,
-        tween(650, easing = FastOutSlowInEasing), label = "电量进度")
+        spring(dampingRatio = .9f, stiffness = 220f), label = "电量进度")
     val value = if (shown) "${info.percent}%" else "--%"
     val status = info.statusText
-    val icon = when (info.status) {
-        BatteryStatus.Charging -> Icons.Rounded.Bolt
-        BatteryStatus.Full -> Icons.Rounded.BatteryFull
-        else -> Icons.Rounded.Battery5Bar
-    }
+    val icon = BatteryBolt
     SecondaryTheme(dark = style.colors.bg.luminance() < .5f, accent = accent) {
         BoxWithConstraints(modifier.semantics {
             contentDescription = tr("电量 $value，$status", "Battery $value, $status", "バッテリー $value、$status")

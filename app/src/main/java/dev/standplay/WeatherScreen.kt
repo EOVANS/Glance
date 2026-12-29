@@ -132,7 +132,8 @@ internal fun WeatherScreen(now: java.time.LocalDateTime) {
             val s = minOf(maxWidth, maxHeight)
             if (data != null) {
                 Crossfade(Atmosphere(data.sky, data.daylight), animationSpec = tween(820), label = "天气变化") { SkyBackdrop(it) }
-                Column(Modifier.fillMaxSize().padding(horizontal = maxWidth * .055f, vertical = maxHeight * .07f)) {
+                Column(Modifier.fillMaxSize().windowInsetsPadding(navigationSafeArea)
+                    .padding(horizontal = maxWidth * .055f, vertical = maxHeight * .07f)) {
                     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
                         Label(data.sky.title, s * .085f, Color.White, data.sky.icon(data.daylight))
                         Label(now.time(), s * .085f, Color.White)
@@ -202,7 +203,8 @@ internal fun WeatherGallery(close: () -> Unit) {
             CompositionLocalProvider(LocalStatic provides false) {
                 Crossfade(Atmosphere(sky, day), animationSpec = tween(720), label = "预览天气") { SkyBackdrop(it) }
             }
-            Row(Modifier.fillMaxWidth().padding(14.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().windowInsetsPadding(topSafeArea).padding(14.dp),
+                Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 ChoiceIcon(false, close) { SubIcon(Icons.Rounded.Close, tr("关闭天气预览", "Close weather preview", "天気プレビューを閉じる"), tint = Color.White) }
                 SubText(tr("天气动效预览", "Weather effects preview", "天気エフェクトのプレビュー"), kind = SubTextKind.Title, color = Color.White)
                 Choice(if (day) tr("切到夜晚", "Switch to night", "夜に切り替え") else tr("切到白天", "Switch to day", "昼に切り替え")) { day = !day }

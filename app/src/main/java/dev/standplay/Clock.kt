@@ -99,6 +99,7 @@ internal fun ClockFace(now: LocalDateTime, style: Style, openPlayer: () -> Unit 
             if (style.face.motion != null) {
                 MotionClock(now, style)
             } else when (style.face) {
+                Face.Video -> VideoClock(now, style)
                 Face.Dial -> Analog(now, true)
                 Face.Poster -> Poster(now)
                 Face.Ocean, Face.Digital, Face.Night -> Digital(now)
@@ -146,7 +147,7 @@ private fun Digital(now: LocalDateTime) {
                     }
                     if (style.twelve || (forecast == null && style.date)) Label(suffix, scale * .078f, accent)
                     Spacer(Modifier.weight(1f))
-                    if (style.battery) Label(power, scale * .081f, accent, Icons.Rounded.Battery5Bar)
+                    if (style.battery) Label(power, scale * .081f, accent, BatteryBolt)
                 }
             }
         } else {
@@ -162,7 +163,7 @@ private fun Digital(now: LocalDateTime) {
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     if (style.twelve) Label(suffix, scale * .059f, accent)
-                    if (style.battery) Label(power, scale * .059f, accent, Icons.Rounded.Battery5Bar)
+                    if (style.battery) Label(power, scale * .059f, accent, BatteryBolt)
                 }
             }
         }
@@ -174,10 +175,13 @@ internal fun Album(now: LocalDateTime, style: AlbumStyle = AlbumStyle()) {
     val art = rememberCover(style.photo, maxEdge = 2048)
     val backdrop = rememberGlassLayer()
     BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
-        val background = Modifier.fillMaxSize().glassSource(backdrop)
-        if (art != null) Image(art.asImageBitmap(), tr("相册背景", "Album background", "アルバム背景"), background, contentScale = ContentScale.Crop)
-        else Image(painterResource(R.drawable.glacier), tr("冰川", "Glacier", "氷河"), background,
-            alignment = BiasAlignment(-.5f, 0f), contentScale = ContentScale.Crop)
+        Box(Modifier.fillMaxSize().glassSource(backdrop)) {
+            if (art != null) Image(art.asImageBitmap(), tr("相册背景", "Album background", "アルバム背景"),
+                Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            else Image(painterResource(R.drawable.glacier), tr("冰川", "Glacier", "氷河"), Modifier.fillMaxSize(),
+                alignment = BiasAlignment(-.5f, 0f), contentScale = ContentScale.Crop)
+            style.live?.let { MovieBackground(it, style.playLive, poster = false) }
+        }
         val short = minOf(maxHeight, maxWidth)
         val ink = Color(style.color)
         val alignment = when (style.position) {
