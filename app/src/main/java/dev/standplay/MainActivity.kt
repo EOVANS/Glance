@@ -1,5 +1,6 @@
 package dev.standplay
 
+import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -25,13 +26,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
@@ -48,13 +53,14 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         appLang = langOf(resources.configuration.locales[0])
         enableEdgeToEdge()
+        if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
         WindowCompat.getInsetsController(window, window.decorView).apply {
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             hide(WindowInsetsCompat.Type.systemBars())
         }
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme(primary = Sage), typography = AppTypography) {
-                StandPlay { dim ->
+            MaterialTheme(colorScheme = darkColorScheme(primary = Sage)) {
+                Glenten { dim ->
                     window.attributes = window.attributes.apply {
                         screenBrightness = if (dim) .09f else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
                     }
@@ -71,7 +77,26 @@ internal val Sage = Color(0xFFB4C9AA)
 
 internal data class Screen(val page: Page, val face: Face, val origin: Page = Page.Clock)
 
-internal fun swipeNeighbor(screen: Screen, horizontal: Boolean, positive: Boolean, faces: List<Face> = Face.entries): Screen? {
+// 在图层阶段读取动画值，模糊与缩放逐帧更新而不触发整页重组。
+private fun Modifier.homeMotion(drive: () -> Float): Modifier = graphicsLayer {
+    val v = drive().coerceIn(0f, 1f)
+    scaleX = 1f + v * .10f
+    scaleY = scaleX
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        val radius = v * 30f * density
+        renderEffect = if (radius > .5f) BlurEffect(radius, radius, TileMode.Clamp) else null
+    }
+}
+
+private fun Modifier.focusBlur(radius: () -> Dp): Modifier = graphicsLayer {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        val px = radius().toPx()
+        renderEffect = if (px > .5f) BlurEffect(px, px, TileMode.Clamp) else null
+    }
+}
+
+internal fun swipeNeighbor(screen: Screen, horizontal: Boolean, positive: Boolean, faces: List<Face> = Face.entries,
+                            upWidget: Page = Page.Weather): Screen? {
     val page = screen.page
     val onHome = page == Page.Clock || page == Page.Album
     if (!onHome) {
@@ -79,10 +104,10 @@ internal fun swipeNeighbor(screen: Screen, horizontal: Boolean, positive: Boolea
         return when (page) {
             Page.Weather -> if (positive) screen.copy(page = screen.origin) else null
             Page.Music -> if (!positive) screen.copy(page = screen.origin) else null
-            else -> screen.copy(page = Page.Clock)
+            else -> screen.copy(page = screen.origin)
         }
     }
-    if (!horizontal) return screen.copy(page = if (positive) Page.Music else Page.Weather, origin = page)
+    if (!horizontal) return screen.copy(page = if (positive) Page.Music else upWidget, origin = page)
     val count = faces.size + 1
     val index = screen.homeIndex(faces)
     val next = (index + (if (positive) -1 else 1) + count) % count
@@ -90,7 +115,7 @@ internal fun swipeNeighbor(screen: Screen, horizontal: Boolean, positive: Boolea
 }
 
 @Composable
-private fun StandPlay(setDim: (Boolean) -> Unit) {
+private fun Glenten(setDim: (Boolean) -> Unit) {
     val context = LocalContext.current
     val prefs = remember { Preferences(context.getSharedPreferences("standplay", 0)) }
     // 提前解码头像与相册图片到缓存，切换样式时直接同步显示，避免头像闪屏
@@ -126,6 +151,22 @@ private fun StandPlay(setDim: (Boolean) -> Unit) {
     var page by rememberSaveable { mutableStateOf(Page.Clock) }
     var origin by rememberSaveable { mutableStateOf(Page.Clock) }
     var editor by rememberSaveable { mutableStateOf<EditTarget?>(null) }
+    // Start feedback only after a short delay, so a tap or a swipe leaves the clock untouched.
+    var holding by remember { mutableStateOf(false) }
+    val hold = remember { Animatable(0f) }
+    val longPress = LocalViewConfiguration.current.longPressTimeoutMillis
+    LaunchedEffect(holding, editor) {
+        when {
+            editor != null -> hold.animateTo(1f, tween(140))
+            holding -> if (hold.value < 1f) {
+                val timeout = longPress.coerceAtLeast(240L).toInt()
+                val wait = (timeout * .28f).toInt()
+                delay(wait.toLong())
+                hold.animateTo(1f, tween((timeout - wait).coerceAtLeast(120), easing = FastOutSlowInEasing))
+            }
+            else -> hold.animateTo(0f, tween(300, easing = FastOutSlowInEasing))
+        }
+    }
     // Keep the window's backlight stable through both sides of the transition.
     val dim = night && prefs.onboarded
     LaunchedEffect(dim) { setDim(dim) }
@@ -139,33 +180,55 @@ private fun StandPlay(setDim: (Boolean) -> Unit) {
                 val transition = pageTransition(editor, null, editor != null, prefs.predictiveBack, "编辑器") {
                     editor = null
                 }
-                val belowShade by transition.animateFloat(transitionSpec = { tween(BackMillis) }, label = "下层压暗") {
-                    if (it == null) 0f else 1f
-                }
+                val sweep = transition.animateFloat(
+                    transitionSpec = { tween(if (targetState == null) 440 else 680, easing = LinearEasing) },
+                    label = "编辑廊光带"
+                ) { if (it == EditTarget.Clock) 1f else 0f }
+                val revealing = editor == EditTarget.Clock && transition.currentState == null
+                val glow = animateFloatAsState(if (revealing) 1f else 0f,
+                    tween(if (revealing) 180 else if (editor == null) 180 else 1050, easing = LinearEasing),
+                    label = "编辑廊余光")
+                val focus = transition.animateDp(
+                    transitionSpec = {
+                        if (targetState == null) tween(300, easing = FastOutSlowInEasing)
+                        else tween(440, easing = FastOutSlowInEasing)
+                    }, label = "相册编辑器聚焦"
+                ) { if (it == EditTarget.Album) 0.dp else 30.dp }
                 // The outgoing surface must stay opaque and live until the editor fully covers it.
                 // In particular, switching LocalStatic early replaces playing video with a poster.
                 val covered = editor != null && transition.currentState == editor && !transition.isRunning
+                val showGallery by remember(sweep) { derivedStateOf { sweep.value > 0f } }
+                val albumMotion = page == Page.Album && !showGallery
+                val motion = if (albumMotion) Modifier.homeMotion { hold.value }
+                    else Modifier.gallerySweep(sweep, hold.asState())
                 CompositionLocalProvider(LocalStatic provides (!resumed || covered || !prefs.onboarded)) {
-                    SwipeDeck(Screen(page, face, origin), prefs, now, allowBack = editor == null, onSelect = {
-                        page = it.page
-                        origin = it.origin
-                        if (it.page == Page.Clock && it.face != face) prefs.select(it.face, night)
-                    }, openPlayer = { origin = Page.Clock; page = Page.Music }, openEditor = { target ->
-                        editor = if (target == Page.Album) EditTarget.Album else EditTarget.Clock
-                    })
+                    Box(Modifier.fillMaxSize().then(motion)) {
+                        SwipeDeck(Screen(page, face, origin), prefs, now, allowBack = editor == null, onSelect = {
+                            page = it.page
+                            origin = it.origin
+                            if (it.page == Page.Clock && it.face != face) prefs.select(it.face, night)
+                        }, openPlayer = { origin = Page.Clock; page = Page.Music }, openEditor = { target ->
+                            editor = if (target == Page.Album) EditTarget.Album else EditTarget.Clock
+                        }, onHold = { holding = it })
+                    }
                 }
-                if (belowShade > 0f) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = belowShade * UnderlayDim)))
-                val enter = fadeIn(tween(420)) + scaleIn(spring(.96f, 185f), 1.055f)
-                val exit = fadeOut(tween(230)) + scaleOut(spring(.96f, 480f), .925f)
-                transition.AnimatedVisibility({ it == EditTarget.Clock }, enter = enter, exit = exit) {
-                    PageLayer {
+                if (albumMotion) {
+                    Box(Modifier.fillMaxSize().graphicsLayer { alpha = hold.value * UnderlayDim }.background(Color.Black))
+                }
+                val enter = fadeIn(tween(190)) + scaleIn(spring(.92f, 300f), .88f)
+                val exit = fadeOut(tween(220)) + scaleOut(tween(300, easing = FastOutSlowInEasing), .90f)
+                // Keep editor state alive through a cancelled predictive back gesture.
+                if (editor == EditTarget.Clock || showGallery) {
+                    Box(Modifier.fillMaxSize().galleryGlow(sweep, glow).gallerySweep(sweep)) {
                         Editor(prefs, face, now, onClose = { editor = null },
                             apply = { prefs.select(it, night); page = Page.Clock; origin = Page.Clock; editor = null },
                             navigate = { page = it; origin = Page.Clock; editor = null })
                     }
                 }
                 transition.AnimatedVisibility({ it == EditTarget.Album }, enter = enter, exit = exit) {
-                    PageLayer { AlbumEditor(prefs, now, onClose = { editor = null }) }
+                    Box(Modifier.fillMaxSize().focusBlur { focus.value }) {
+                        AlbumEditor(prefs, now, onClose = { editor = null })
+                    }
                 }
             }
             alerts.AnimatedContent(modifier = Modifier.fillMaxSize(), contentKey = { it != null }, transitionSpec = {
@@ -185,7 +248,8 @@ private fun StandPlay(setDim: (Boolean) -> Unit) {
 
 @Composable
 private fun SwipeDeck(screen: Screen, prefs: Preferences, now: LocalDateTime, allowBack: Boolean,
-                      onSelect: (Screen) -> Unit, openPlayer: () -> Unit, openEditor: (Page) -> Unit) {
+                      onSelect: (Screen) -> Unit, openPlayer: () -> Unit, openEditor: (Page) -> Unit,
+                      onHold: (Boolean) -> Unit) {
     val scope = rememberCoroutineScope()
     val media = LocalPlayback.current
     var progress by remember(screen) { mutableFloatStateOf(0f) }
@@ -210,9 +274,9 @@ private fun SwipeDeck(screen: Screen, prefs: Preferences, now: LocalDateTime, al
             stripVisible = false
         }
     }
-    fun neighbor(positive: Boolean): Screen? = swipeNeighbor(screen, horizontal, positive, faces)
+    fun neighbor(positive: Boolean): Screen? = swipeNeighbor(screen, horizontal, positive, faces, prefs.upWidget)
     val latestSelect by rememberUpdatedState(onSelect)
-    val backPage = if (screen.page == Page.Weather || screen.page == Page.Music) screen.origin else Page.Clock
+    val backPage = if (screen.page == Page.Music || screen.page in widgets) screen.origin else Page.Clock
     val destination = Screen(backPage, screen.face)
     val backProgress = rememberBackGesture(screen, allowBack && screen.page != Page.Clock, prefs.predictiveBack) {
         latestSelect(destination)
@@ -265,8 +329,15 @@ private fun SwipeDeck(screen: Screen, prefs: Preferences, now: LocalDateTime, al
     }
     // The strip and the page are siblings. A drag on the strip cannot start a
     // page swipe, open the editor on long press, or switch to music/weather.
+    val latestHold by rememberUpdatedState(onHold)
+    val canHold by rememberUpdatedState(onHome && scrub == null && !settling && progress == 0f && allowBack)
     val pageGestures = Modifier.pointerInput(screen) {
-        detectTapGestures(onLongPress = { if (scrub == null) openEditor(screen.page) })
+        detectTapGestures(onPress = {
+            if (canHold) {
+                latestHold(true)
+                try { tryAwaitRelease() } finally { latestHold(false) }
+            }
+        }, onLongPress = { if (canHold) openEditor(screen.page) })
     }.pointerInput(screen, faces) {
         detectDragGestures(onDragStart = {
             raw = Offset.Zero

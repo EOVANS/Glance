@@ -9,7 +9,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
-import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -54,19 +53,19 @@ internal fun Onboarding(prefs: Preferences, now: LocalDateTime, onDone: () -> Un
         tr("点击下方圆点，或按住横条左右拖动。最右侧是相册。", "Tap a dot or drag across the strip. Photos are on the far right.", "下のドットをタップするかドラッグ。右端はアルバムです。"),
         tr("按住时钟，直到出现样式选择器。相册也能长按编辑。", "Hold the clock until the style picker opens. This works on photos too.", "文字盤を長押ししてスタイル一覧を開きます。写真も同様です。"),
         tr("齿轮打开设置。「自定义」可更改字体、颜色和小组件。", "The gear opens Settings. Customize changes fonts, colors and widgets.", "歯車で設定を開きます。フォントや色はカスタマイズから。"),
-        tr("上滑查看天气，下滑控制音乐。可在「关于 Glance」重看引导。", "Swipe up for weather and down for music. Replay this tour in About Glance.", "上で天気、下で音楽。「Glance について」で再表示できます。")
+        tr("上滑打开小组件，下滑控制音乐。可在「关于 Glenten」重看引导。", "Swipe up for your widget and down for music. Replay this tour in About Glenten.", "上でウィジェット、下で音楽。「Glenten について」で再表示できます。")
     )
-    GlanceUi(prefs.appearance) {
+    GlentenUi(prefs.appearance) {
         BackHandler { if (step == 0) onDone() else step-- }
         BoxWithConstraints(Modifier.fillMaxSize().background(ui.background)
             .clickable(interactionSource = null, indication = null, onClick = {})
-            .secondaryInsets().windowInsetsPadding(topSafeArea).padding(18.dp)) {
+            .secondaryInsets().navigationBottom().windowInsetsPadding(topSafeArea).padding(18.dp)) {
             val wide = maxWidth > maxHeight
             @Composable fun copy(modifier: Modifier) {
                 Column(modifier.verticalScroll(rememberScrollState()).padding(horizontal = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text("Glance", color = ui.accent, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        UiText("Glenten", color = ui.accent, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.weight(1f))
                         if (step < 4) SubButton(onClick = onDone, style = SubButtonStyle.Transparent) {
                             SubText(tr("跳过", "Skip", "スキップ"), color = ui.note)
@@ -82,15 +81,15 @@ internal fun Onboarding(prefs: Preferences, now: LocalDateTime, onDone: () -> Un
                         fadeIn(tween(180)) + slideInVertically(spring(.91f, 400f)) { it/6 } togetherWith fadeOut(tween(95))
                     }, label = "步骤") { i ->
                         Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                            Text(titles[i], color = ui.ink, fontWeight = FontWeight.Bold, fontSize = 24.sp, lineHeight = 30.sp)
-                            Text(hints[i], color = ui.note, fontSize = 15.sp, lineHeight = 22.sp)
+                            UiText(titles[i], color = ui.ink, fontWeight = FontWeight.Bold, fontSize = 24.sp, lineHeight = 30.sp)
+                            UiText(hints[i], color = ui.note, fontSize = 15.sp, lineHeight = 22.sp)
                         }
                     }
                     if (step == 4) {
                         Tabs(Appearance.entries.map { it.title }, prefs.appearance.ordinal, Modifier.fillMaxWidth()) {
                             prefs.setMode(Appearance.entries[it])
                         }
-                        Choice(tr("开始使用", "Start Glance", "始める"), true, Modifier.fillMaxWidth(), click = onDone)
+                        Choice(tr("开始使用", "Start Glenten", "Glenten を始める"), true, Modifier.fillMaxWidth(), click = onDone)
                     }
                 }
             }
@@ -111,7 +110,7 @@ internal fun Onboarding(prefs: Preferences, now: LocalDateTime, onDone: () -> Un
                                 SubIcon(Icons.Rounded.TouchApp, null, tint = Color(0xFF113D30))
                             }
                             1 -> {
-                                Text(tr("点这里", "Tap here", "タップ"), Modifier.align(Alignment.BottomCenter).padding(bottom = 53.dp)
+                                UiText(tr("点这里", "Tap here", "タップ"), Modifier.align(Alignment.BottomCenter).padding(bottom = 53.dp)
                                     .background(Color(0xBB10241B), CircleShape).padding(horizontal = 9.dp, vertical = 3.dp), color = Color.White, fontSize = 12.sp)
                                 StyleScrubber(examples, position ?: selected.toFloat(), position != null, true,
                                     { position = it }, { next ->

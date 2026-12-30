@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.ui.Alignment
@@ -41,15 +40,15 @@ internal fun DeveloperContent() {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                 verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf(tr("主理人", "Founder", "主宰"), tr("开发大王", "Development Lead", "開発リーダー"), "PRESIDENT").forEach {
-                    Text(it, Modifier.background(ui.background, CircleShape).padding(horizontal = 10.dp, vertical = 6.dp),
+                    UiText(it, Modifier.background(ui.background, CircleShape).padding(horizontal = 10.dp, vertical = 6.dp),
                         fontSize = 12.sp, lineHeight = 16.sp, color = ui.ink)
                 }
             }
         }
-        Text(tr("开发团队", "Development team", "開発チーム"), Modifier.padding(top = 24.dp, bottom = 8.dp),
+        UiText(tr("开发团队", "Development team", "開発チーム"), Modifier.padding(top = 24.dp, bottom = 8.dp),
             fontSize = 12.sp, color = ui.note)
         DeveloperTeam()
-        Text(tr("上述 AI 大模型名称及相关标识的权利归各自所属公司所有。",
+        UiText(tr("上述 AI 大模型名称及相关标识的权利归各自所属公司所有。",
             "Names and associated marks of the AI models belong to their respective owners.",
             "AI モデルの名称および関連する標章の権利は、それぞれの権利者に帰属します。"),
             Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 20.dp),
@@ -131,11 +130,11 @@ private fun Member(name: String, company: String, logo: Int, role: String, sweep
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(name, if (sweep == null) Modifier else Modifier.nameShimmer(ink, sweep),
+            UiText(name, if (sweep == null) Modifier else Modifier.nameShimmer(ink, sweep),
                 color = ink, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 22.sp)
-            Text(tr("来自 $company", "From $company", "提供元：$company"),
+            UiText(tr("来自 $company", "From $company", "提供元：$company"),
                 color = ui.note, fontSize = 13.sp, lineHeight = 18.sp)
-            Text(role, color = ui.note, fontSize = 13.sp, lineHeight = 18.sp)
+            UiText(role, color = ui.note, fontSize = 13.sp, lineHeight = 18.sp)
         }
     }
 }

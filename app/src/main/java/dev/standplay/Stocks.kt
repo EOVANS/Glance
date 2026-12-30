@@ -171,7 +171,7 @@ internal fun Stocks(wide: Boolean, s: Dp, active: Boolean) {
             onConfirm = { marketCode(input)?.let(::select) },
             onDismiss = { choose = false },
         ) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp),
+            Column(Modifier.fillMaxWidth().padding(vertical = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 indices.forEach { id ->
                     Choice("${indexName(id)}   $id", modifier = Modifier.fillMaxWidth()) { select(id) }

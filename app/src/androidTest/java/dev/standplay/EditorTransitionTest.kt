@@ -74,7 +74,7 @@ class EditorTransitionTest {
             SystemClock.sleep(550)
             runner.runOnMainSync { sampling = false }
             val trace = samples.distinctByConsecutive()
-            android.util.Log.i("GlanceTransition", "Green channel levels: $trace")
+            android.util.Log.i("GlentenTransition", "Green channel levels: $trace")
             assertTrue("No editor transition: $trace", samples.size >= 5 && samples.first() - samples.last() > 10)
             assertTrue("Black flash: $trace", samples.min() >= samples.last() * .75f)
         } finally {

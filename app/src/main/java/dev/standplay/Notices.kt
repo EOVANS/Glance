@@ -166,9 +166,9 @@ internal fun NoticeOverlay(item: Notice, dismiss: () -> Unit) {
                 .offset(y = s * .26f + h * (.72f * (1 - a)))
                 .graphicsLayer { alpha = (a - t * 3).coerceIn(0f, 1f) },
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(gap)) {
-                Text(item.app, color = Color.White, fontSize = type(.082f, 18, 48), lineHeight = 1.25.em,
+                UiText(item.app, color = Color.White, fontSize = type(.082f, 18, 48), lineHeight = 1.25.em,
                     fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(tr("通知", "Notification", "通知"), color = Color.LightGray,
+                UiText(tr("通知", "Notification", "通知"), color = Color.LightGray,
                     fontSize = type(.051f, 14, 28), lineHeight = 1.3.em, maxLines = 1)
             }
         }
@@ -177,11 +177,11 @@ internal fun NoticeOverlay(item: Notice, dismiss: () -> Unit) {
             Column(Modifier.align(Alignment.CenterStart).fillMaxWidth().padding(start = left, end = w * .06f)
                 .graphicsLayer { alpha = reveal.value; translationX = (1 - reveal.value) * 32.dp.toPx() },
                 verticalArrangement = Arrangement.spacedBy(gap)) {
-                Text(tr("刚刚", "Just now", "たった今"), color = Color.LightGray, maxLines = 1,
+                UiText(tr("刚刚", "Just now", "たった今"), color = Color.LightGray, maxLines = 1,
                     fontSize = type(.055f, 14, 30), lineHeight = 1.3.em)
-                Text(item.title, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1,
+                UiText(item.title, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1,
                     fontSize = type(.105f, 20, 58), lineHeight = 1.25.em, overflow = TextOverflow.Ellipsis)
-                Text(item.message.ifBlank { tr("新通知", "New notification", "新しい通知") },
+                UiText(item.message.ifBlank { tr("新通知", "New notification", "新しい通知") },
                     color = Color.White.copy(.8f), fontSize = type(.075f, 16, 42), lineHeight = 1.38.em,
                     maxLines = if (wide) 2 else 5, overflow = TextOverflow.Ellipsis)
             }

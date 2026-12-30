@@ -14,8 +14,8 @@ android {
         applicationId = "dev.standplay.preview"
         minSdk = if (legacyUi) 26 else 31
         targetSdk = 37
-        versionCode = 5
-        versionName = "1.4"
+        versionCode = 7
+        versionName = "1.5"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildTypes {

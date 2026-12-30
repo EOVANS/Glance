@@ -11,12 +11,10 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.SeekableTransitionState
 import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.rememberTransition
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
@@ -41,25 +39,17 @@ internal fun Modifier.backEdge(amount: () -> Float): Modifier =
     }
 
 @Composable
-internal fun AnimatedVisibilityScope.PageLayer(dim: Boolean = false, content: @Composable () -> Unit) {
+internal fun AnimatedVisibilityScope.PageLayer(content: @Composable () -> Unit) {
     val phase = transition.animateFloat(transitionSpec = { tween(BackMillis) }, label = "返回圆角") {
         if (it == EnterExitState.PostExit) 1f else 0f
     }
-    val shade = transition.animateFloat(transitionSpec = { tween(BackMillis) }, label = "下层压暗") {
-        if (dim && it == EnterExitState.PreEnter) 1f else 0f
-    }
-    Box(Modifier.fillMaxSize().backEdge { phase.value }) {
-        content()
-        if (shade.value > 0f) {
-            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = shade.value * UnderlayDim)))
-        }
-    }
+    Box(Modifier.fillMaxSize().backEdge { phase.value }) { content() }
 }
 
-// Keep the outgoing page opaque above the previous one; the previous page settles from a dimmed,
-// slightly smaller layer instead of cross-fading two sets of labels.
+// On back the returning page stays full-screen and untouched underneath; only the departing page
+// lifts off with rounded corners and a shadow, so the preview never dims or shrinks the page below.
 internal fun returnLayers(): ContentTransform =
-    (scaleIn(tween(BackMillis), .96f) togetherWith returnExit()).apply { targetContentZIndex = -1f }
+    (EnterTransition.None togetherWith returnExit()).apply { targetContentZIndex = -1f }
 
 internal fun returnExit(): ExitTransition =
     slideOutHorizontally(tween(BackMillis)) { it } + scaleOut(tween(BackMillis), .94f)
@@ -98,7 +88,13 @@ internal val navigationSafeArea: WindowInsets
         .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
 
 @Composable
-internal fun Modifier.secondaryInsets() = windowInsetsPadding(navigationSafeArea).imePadding()
+internal fun Modifier.secondaryInsets() =
+    windowInsetsPadding(navigationSafeArea.only(WindowInsetsSides.Horizontal)).imePadding()
+
+// Keep backgrounds, shadows and page transitions edge-to-edge. Only the last content
+// needs clearance, inside the scroll range so it can move behind the gesture bar.
+@Composable
+internal fun Modifier.navigationBottom() = windowInsetsPadding(navigationSafeArea.only(WindowInsetsSides.Bottom))
 
 // Seek the same transition that buttons use. Only commit navigation when Android
 // completes the gesture, so cancellation keeps scroll positions and unsaved edits.

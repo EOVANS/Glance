@@ -3,6 +3,7 @@ package dev.standplay
 import android.graphics.Paint
 import android.graphics.RectF
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -78,6 +79,9 @@ internal fun Digits(value: String, color: Color, modifier: Modifier, glass: Bool
     })
 }
 
+// Shared labels and song titles use the chosen style only inside the face or its preview.
+internal val LocalFaceText = staticCompositionLocalOf { false }
+
 @Composable
 internal fun Label(value: String, size: Dp, tint: Color, symbol: ImageVector? = null, iconTint: Color = tint) {
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -85,15 +89,18 @@ internal fun Label(value: String, size: Dp, tint: Color, symbol: ImageVector? = 
             Icon(symbol, null, Modifier.size(size * 1.13f), tint = iconTint)
             Spacer(Modifier.width(size * .24f))
         }
-        Text(value, color = tint, fontFamily = LocalStyle.current.font.textFamily(),
-            fontSize = with(androidx.compose.ui.platform.LocalDensity.current) { size.toSp() },
-            maxLines = 1)
+        val fontSize = with(androidx.compose.ui.platform.LocalDensity.current) { size.toSp() }
+        if (LocalFaceText.current) {
+            Text(value, color = tint, fontFamily = LocalStyle.current.font.textFamily(), fontSize = fontSize, maxLines = 1)
+        } else {
+            UiText(value, color = tint, fontSize = fontSize, maxLines = 1)
+        }
     }
 }
 
 @Composable
 internal fun ClockFace(now: LocalDateTime, style: Style, openPlayer: () -> Unit = {}) {
-    CompositionLocalProvider(LocalStyle provides style) {
+    CompositionLocalProvider(LocalStyle provides style, LocalFaceText provides true) {
         val c = style.colors
         BoxWithConstraints(Modifier.fillMaxSize().background(c.bg)) {
             if (style.face.motion != null) {

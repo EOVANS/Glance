@@ -27,11 +27,11 @@ internal fun LicenseFilters(selected: ProjectGroup, select: (ProjectGroup) -> Un
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ProjectGroup.entries.forEach { group ->
-                FilterChip(selected == group, { select(group) }, { Text(group.title) },
+                FilterChip(selected == group, { select(group) }, { UiText(group.title) },
                     leadingIcon = { Icon(group.icon, null, Modifier.size(16.dp)) })
             }
         }
-        OutlinedTextField(query, edit, Modifier.fillMaxWidth(), placeholder = { Text(licenseSearchHint) }, singleLine = true)
+        OutlinedTextField(query, edit, Modifier.fillMaxWidth(), textStyle = LocalTextStyle.current.copy(fontFamily = inputFont(query)), placeholder = { UiText(licenseSearchHint) }, singleLine = true)
     }
 }
 
@@ -52,15 +52,15 @@ internal fun EdgePage(
     Row(modifier) {
         labels.forEachIndexed { i, s ->
             TextButton({ change(i) }, Modifier.weight(1f), contentPadding = PaddingValues(0.dp)) {
-                Text(s, color = if (selected == i) Sage else Color.Gray)
+                UiText(s, color = if (selected == i) ui.accent else ui.note)
             }
         }
     }
 }
 @Composable internal fun Choice(label: String, primary: Boolean = false, modifier: Modifier = Modifier,
                                enabled: Boolean = true, click: () -> Unit) {
-    if (primary) Button(onClick = click, modifier = modifier, enabled = enabled) { Text(label) }
-    else FilledTonalButton(onClick = click, modifier = modifier, enabled = enabled) { Text(label) }
+    if (primary) Button(onClick = click, modifier = modifier, enabled = enabled) { UiText(label) }
+    else FilledTonalButton(onClick = click, modifier = modifier, enabled = enabled) { UiText(label) }
 }
 @Composable internal fun ChoiceIcon(confirm: Boolean, click: () -> Unit, modifier: Modifier = Modifier,
                                     enabled: Boolean = true, content: @Composable () -> Unit) {
@@ -70,7 +70,7 @@ internal fun EdgePage(
 @Composable internal fun ChoiceMark(on: Boolean) { RadioButton(on, null) }
 @Composable internal fun ChoiceInput(title: String, text: String, lines: Int = 1,
                                       end: (@Composable () -> Unit)? = null, change: (String) -> Unit) {
-    OutlinedTextField(text, change, Modifier.fillMaxWidth(), label = { Text(title) }, maxLines = lines, trailingIcon = end)
+    OutlinedTextField(text, change, Modifier.fillMaxWidth(), textStyle = LocalTextStyle.current.copy(fontFamily = inputFont(text)), label = { UiText(title) }, maxLines = lines, trailingIcon = end)
 }
 
 internal enum class SubButtonStyle { Primary, Secondary, Transparent }
@@ -124,7 +124,7 @@ internal enum class SubTextKind { Title, Summary, Value, GroupTitle, Button }
         SubTextKind.Title, SubTextKind.Summary -> TextAlign.Start
         else -> TextAlign.Center
     }
-    Text(text = text, modifier = modifier, color = ink, fontSize = size, fontWeight = weight,
+    UiText(text = text, modifier = modifier, color = ink, fontSize = size, fontWeight = weight,
         maxLines = maxLines, overflow = overflow, textAlign = align)
 }
 
@@ -143,15 +143,15 @@ internal enum class SubTextKind { Title, Summary, Value, GroupTitle, Button }
     if (!visible) return
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
+        title = { UiText(title) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                if (!message.isNullOrEmpty()) Text(message)
+                if (!message.isNullOrEmpty()) UiText(message)
                 content()
             }
         },
-        confirmButton = { TextButton(onClick = onConfirm, enabled = confirmEnabled) { Text(confirmLabel) } },
-        dismissButton = dismissLabel?.let { { TextButton(onClick = onDismiss) { Text(it) } } },
+        confirmButton = { TextButton(onClick = onConfirm, enabled = confirmEnabled) { UiText(confirmLabel) } },
+        dismissButton = dismissLabel?.let { { TextButton(onClick = onDismiss) { UiText(it) } } },
     )
 }
 
@@ -172,21 +172,22 @@ internal enum class SubTextKind { Title, Summary, Value, GroupTitle, Button }
     var text by remember { mutableStateOf(initial) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
+        title = { UiText(title) },
         text = {
             OutlinedTextField(
                 value = text,
+                textStyle = LocalTextStyle.current.copy(fontFamily = inputFont(text)),
                 onValueChange = { input ->
                     val value = if (numeric) input.filter(Char::isDigit).take(maxLength) else input.take(maxLength)
                     text = value
                 },
                 singleLine = true,
-                label = { if (placeholder.isNotBlank()) Text(placeholder) },
+                label = { if (placeholder.isNotBlank()) UiText(placeholder) },
                 keyboardOptions = if (numeric) KeyboardOptions(keyboardType = KeyboardType.Number) else KeyboardOptions.Default,
             )
         },
-        confirmButton = { TextButton(onClick = { onConfirm(text) }, enabled = confirmEnabled(text)) { Text(confirmLabel) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(dismissLabel) } },
+        confirmButton = { TextButton(onClick = { onConfirm(text) }, enabled = confirmEnabled(text)) { UiText(confirmLabel) } },
+        dismissButton = { TextButton(onClick = onDismiss) { UiText(dismissLabel) } },
     )
 }
 
@@ -236,8 +237,8 @@ internal enum class SubTextKind { Title, Summary, Value, GroupTitle, Button }
             },
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(elapsed(slider.value), color = color.copy(alpha = .82f), fontSize = 11.sp)
-            Text(duration, color = color.copy(alpha = .82f), fontSize = 11.sp)
+            UiText(elapsed(slider.value), color = color.copy(alpha = .82f), fontSize = 11.sp)
+            UiText(duration, color = color.copy(alpha = .82f), fontSize = 11.sp)
         }
     }
 }
@@ -247,7 +248,7 @@ internal enum class SubTextKind { Title, Summary, Value, GroupTitle, Button }
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .45f)), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
             CircularProgressIndicator(color = Color.White)
-            Text(message.ifBlank { "正在加载" }, color = Color.White)
+            UiText(message.ifBlank { "正在加载" }, color = Color.White)
         }
     }
 }

@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
@@ -40,8 +41,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.itos.coui.button.Button as CouiButton
+import com.itos.coui.button.CouiButtonDefaults
 import com.itos.coui.button.CouiButtonStyle
 import com.itos.coui.dialog.CouiDialogAction
+import com.itos.coui.dialog.CouiDialogDefaults
 import com.itos.coui.dialog.Dialog as CouiDialog
 import com.itos.coui.dialog.InputDialog as CouiInputDialog
 import com.itos.coui.icon.Icon as CouiIcon
@@ -93,7 +96,7 @@ internal fun LicenseFilters(selected: ProjectGroup, select: (ProjectGroup) -> Un
             CouiTextField(modifier = Modifier.weight(1f), value = query, onValueChange = edit,
                 placeholder = licenseSearchHint,
                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 13.dp),
-                textStyle = TextStyle(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Normal))
+                textStyle = TextStyle(fontFamily = inputFont(query.ifEmpty { licenseSearchHint }), fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Normal))
             if (query.isNotEmpty()) {
                 Box(Modifier.size(40.dp).clip(CircleShape).clickable { edit("") }, contentAlignment = Alignment.Center) {
                     SubIcon(Icons.Rounded.Close, tr("清空", "Clear", "クリア"), Modifier.size(18.dp), tint = ui.note)
@@ -118,33 +121,40 @@ internal fun EdgePage(
 }
 
 private val defaultCouiTypography = CouiTypography()
-private val appCouiTypography = defaultCouiTypography.copy(
-    body = defaultCouiTypography.body.copy(fontFamily = AppFont),
-    label = defaultCouiTypography.label.copy(fontFamily = AppFont),
-    menuItem = defaultCouiTypography.menuItem.copy(fontFamily = AppFont),
-    chipLabelFontFamily = AppFont,
-    dialogTitleFontFamily = AppFont,
-    dialogMessageFontFamily = AppFont,
-    dialogButtonFontFamily = AppFont,
-    dialogInputFontFamily = AppFont,
-    dialogCounterFontFamily = AppFont,
+private fun controlTypography(font: FontFamily) = defaultCouiTypography.copy(
+    body = defaultCouiTypography.body.copy(fontFamily = font),
+    label = defaultCouiTypography.label.copy(fontFamily = font),
+    menuItem = defaultCouiTypography.menuItem.copy(fontFamily = font),
+    chipLabelFontFamily = font,
+    dialogTitleFontFamily = font,
+    dialogMessageFontFamily = font,
+    dialogButtonFontFamily = font,
+    dialogInputFontFamily = FontFamily.Default,
+    dialogCounterFontFamily = LatinUiFont,
 )
 
 @Composable internal fun SecondaryTheme(dark: Boolean = true, accent: Color? = null, content: @Composable () -> Unit) {
     val preset = if (dark) CouiPresets.Dark else CouiPresets.Light
     val scheme = if (accent == null) preset else preset.copy(accent = accent, accentOnSurface = accent)
-    CouiTheme(darkTheme = dark, colorScheme = scheme, typography = appCouiTypography) {
+    val font = if (appLang == AppLang.En) LatinUiFont else FontFamily.Default
+    CouiTheme(darkTheme = dark, colorScheme = scheme, typography = remember(font) { controlTypography(font) }) {
         CompositionLocalProvider(LocalContentColor provides scheme.onSurface, content = content)
     }
 }
 @Composable internal fun Tabs(labels: List<String>, selected: Int, modifier: Modifier, change: (Int) -> Unit) {
-    val style = CouiSegmentedControlDefaults.textStyle().copy(fontFamily = AppFont)
+    val style = CouiSegmentedControlDefaults.textStyle().copy(fontFamily = CouiTheme.typography.label.fontFamily)
     SegmentedControl(modifier = modifier, labels = labels, selectedIndex = selected, onSelected = change,
         small = true, textStyle = style)
 }
+@Composable
+private fun primaryColors() = CouiButtonDefaults.primaryColors().let { colors ->
+    colors.copy(content = colors.surface.contrastingInk())
+}
+
 @Composable internal fun Choice(label: String, primary: Boolean = false, modifier: Modifier = Modifier,
                                enabled: Boolean = true, click: () -> Unit) {
     CouiButton(modifier = modifier, onClick = click, enabled = enabled,
+        colors = if (primary) primaryColors() else CouiButtonDefaults.secondaryColors(),
         style = if (primary) CouiButtonStyle.Primary else CouiButtonStyle.Secondary) {
         CouiText(text = label, kind = CouiTextKind.Button, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
@@ -152,6 +162,7 @@ private val appCouiTypography = defaultCouiTypography.copy(
 @Composable internal fun ChoiceIcon(confirm: Boolean, click: () -> Unit, modifier: Modifier = Modifier,
                                     enabled: Boolean = true, content: @Composable () -> Unit) {
     CouiButton(modifier = modifier.size(42.dp), onClick = click, enabled = enabled, contentPadding = PaddingValues(0.dp),
+        colors = if (confirm) primaryColors() else CouiButtonDefaults.secondaryColors(),
         style = if (confirm) CouiButtonStyle.Primary else CouiButtonStyle.Secondary) { content() }
 }
 @Composable internal fun ChoiceSwitch(on: Boolean, click: () -> Unit) {
@@ -160,7 +171,8 @@ private val appCouiTypography = defaultCouiTypography.copy(
 @Composable internal fun ChoiceMark(on: Boolean) { RadioButton(selected = on) }
 @Composable internal fun ChoiceInput(title: String, text: String, lines: Int = 1,
                                       end: (@Composable () -> Unit)? = null, change: (String) -> Unit) {
-    CouiTextField(modifier = Modifier.fillMaxWidth().background(Color(0xFF202024), RoundedCornerShape(18.dp)),
+    CouiTextField(modifier = Modifier.fillMaxWidth().background(CouiTheme.colorScheme.surface, RoundedCornerShape(18.dp)),
+        textStyle = TextStyle(fontFamily = inputFont(text)),
         title = title, value = text, onValueChange = change, maxLines = lines, trailing = end)
 }
 
@@ -175,6 +187,11 @@ internal enum class SubButtonStyle { Primary, Secondary, Transparent }
     content: @Composable RowScope.() -> Unit,
 ) {
     CouiButton(modifier = modifier, onClick = onClick, enabled = enabled,
+        colors = when (style) {
+            SubButtonStyle.Primary -> primaryColors()
+            SubButtonStyle.Secondary -> CouiButtonDefaults.secondaryColors()
+            SubButtonStyle.Transparent -> CouiButtonDefaults.transparentColors()
+        },
         style = when (style) {
             SubButtonStyle.Primary -> CouiButtonStyle.Primary
             SubButtonStyle.Secondary -> CouiButtonStyle.Secondary
@@ -221,8 +238,8 @@ internal enum class SubTextKind { Title, Summary, Value, GroupTitle, Button }
         SubTextKind.Title, SubTextKind.Summary -> TextAlign.Start
         else -> TextAlign.Center
     }
-    BasicText(text = text, modifier = modifier, maxLines = maxLines, overflow = overflow,
-        style = TextStyle(color = ink, fontFamily = AppFont, fontSize = size, fontWeight = weight,
+    BasicText(text = remember(text) { interfaceText(text) }, modifier = modifier, maxLines = maxLines, overflow = overflow,
+        style = TextStyle(color = ink, fontFamily = FontFamily.Default, fontSize = size, fontWeight = weight,
             lineHeight = line, textAlign = align,
             platformStyle = PlatformTextStyle(includeFontPadding = true),
             lineHeightStyle = LineHeightStyle(alignment = LineHeightStyle.Alignment.Top,
@@ -250,10 +267,14 @@ internal enum class SubTextKind { Title, Summary, Value, GroupTitle, Button }
             text = confirmLabel,
             onClick = onConfirm,
             enabled = confirmEnabled,
+            colors = if (confirmPrimary) primaryColors() else null,
             style = if (confirmPrimary) CouiButtonStyle.Primary else CouiButtonStyle.Secondary,
         ),
         dismissAction = dismissLabel?.let { CouiDialogAction(text = it, onClick = onDismiss) },
-        content = content,
+        // COUI insets its built-in message only. Match it for custom content, once.
+        content = {
+            Column(Modifier.fillMaxWidth().padding(horizontal = CouiDialogDefaults.contentPadding), content = content)
+        },
     )
 }
 
@@ -356,8 +377,8 @@ internal enum class SubTextKind { Title, Summary, Value, GroupTitle, Button }
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Canvas(Modifier.size(32.dp).graphicsLayer { rotationZ = angle }) {
                 val stroke = 3.dp.toPx()
-                drawArc(Color.White.copy(alpha = .22f), 0f, 360f, false, style = Stroke(stroke, cap = StrokeCap.Round))
-                drawArc(Color.White, 0f, 110f, false, style = Stroke(stroke, cap = StrokeCap.Round))
+                drawArc(colors.onSurface.copy(alpha = .22f), 0f, 360f, false, style = Stroke(stroke, cap = StrokeCap.Round))
+                drawArc(colors.onSurface, 0f, 110f, false, style = Stroke(stroke, cap = StrokeCap.Round))
             }
             CouiText(text = message.ifBlank { "正在加载" }, kind = CouiTextKind.ItemTitle,
                 color = colors.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)

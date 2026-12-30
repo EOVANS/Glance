@@ -32,7 +32,7 @@ internal fun requestMedia(context: Context) {
         catch (_: ActivityNotFoundException) { }
         catch (_: SecurityException) { }
     }
-    Toast.makeText(context, tr("请在系统设置中为 Glance 开启通知使用权", "Enable Notification access for Glance in system settings", "システム設定で Glance の通知アクセスを有効にしてください"), Toast.LENGTH_LONG).show()
+    Toast.makeText(context, tr("请在系统设置中为 Glenten 开启通知使用权", "Enable Notification access for Glenten in system settings", "システム設定で Glenten の通知アクセスを有効にしてください"), Toast.LENGTH_LONG).show()
 }
 
 internal data class Media(

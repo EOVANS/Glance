@@ -11,5 +11,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "Glance"
+rootProject.name = "Glenten"
 include(":app")

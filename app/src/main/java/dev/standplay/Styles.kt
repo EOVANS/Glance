@@ -219,6 +219,16 @@ internal class Preferences(private val store: SharedPreferences) {
         predictiveBack = !predictiveBack
         store.edit { putBoolean("predictiveBack", predictiveBack) }
     }
+    var upWidget by mutableStateOf(
+        store.getString("upWidget", null)?.let { name -> Page.entries.firstOrNull { it.name == name } }
+            ?.takeIf { it in widgets } ?: Page.Weather
+    )
+        private set
+    fun selectUpWidget(page: Page) {
+        if (page !in widgets) return
+        upWidget = page
+        store.edit { putString("upWidget", page.name) }
+    }
     fun toggleKeep() { keep = !keep; store.edit { putBoolean("keep", keep) } }
     fun toggleDim() { dim = !dim; store.edit { putBoolean("dim", dim) } }
     var notices by mutableStateOf(store.getBoolean("notices", true))

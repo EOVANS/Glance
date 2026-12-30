@@ -22,6 +22,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.*
@@ -87,8 +89,10 @@ internal fun Cover(media: Media, size: Dp, reverse: Boolean = false, onFlip: () 
 @Composable
 internal fun MediaText(text: String, size: Dp, tint: Color, bold: Boolean = true) {
     val density = LocalDensity.current
-    val family = LocalStyle.current.font.textFamily()
-    BasicText(text = text, modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 1100),
+    val styled = LocalFaceText.current
+    val family = if (styled) LocalStyle.current.font.textFamily() else FontFamily.Default
+    val title = remember(text, styled) { if (styled) AnnotatedString(text) else interfaceText(text) }
+    BasicText(text = title, modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 1100),
         style = TextStyle(color = tint, fontFamily = family, fontWeight = if (bold) FontWeight.Normal else FontWeight.Light,
             fontSize = with(density) { size.toSp() }),
         maxLines = 1)

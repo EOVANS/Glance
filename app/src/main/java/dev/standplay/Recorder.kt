@@ -62,7 +62,7 @@ internal fun Recorder(wide: Boolean, s: Dp, ink: Color, active: Boolean) {
         try {
             directory.mkdirs()
             val stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss-SSS"))
-            val output = File(directory, "Glance-$stamp.m4a")
+            val output = File(directory, "Glenten-$stamp.m4a")
             val r = if (Build.VERSION.SDK_INT >= 31) MediaRecorder(context) else MediaRecorder()
             recorder = r
             file = output
@@ -187,11 +187,11 @@ private fun RecordingLibrary(folder: File, close: () -> Unit) {
         onConfirm = close,
         onDismiss = close,
     ) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp),
+        Column(Modifier.fillMaxWidth().padding(vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (files.isEmpty()) SubText(tr("还没有录音", "No recordings yet", "録音はまだありません"), kind = SubTextKind.Summary)
             for (audio in files) {
-                SubText(audio.name.removePrefix("Glance-").removePrefix("StandPlay-"), kind = SubTextKind.Title)
+                SubText(audio.name.removePrefix("Glenten-").removePrefix("Glance-").removePrefix("StandPlay-"), kind = SubTextKind.Title)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Choice(if (current == audio) tr("停止", "Stop", "停止") else tr("播放", "Play", "再生"), primary = current == audio) {
                         val playing = current == audio

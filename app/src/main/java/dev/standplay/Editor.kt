@@ -71,7 +71,7 @@ internal fun Editor(prefs: Preferences, face: Face, now: LocalDateTime, onClose:
             3 -> addStyle = false
         }
     }
-    GlanceUi(prefs.appearance) {
+    GlentenUi(prefs.appearance) {
     CompositionLocalProvider(LocalStatic provides true, LocalBackEnabled provides (widget == null)) {
         BoxWithConstraints(Modifier.fillMaxSize().background(ui.background).clickable(
             interactionSource = null, indication = null, onClick = {}).secondaryInsets()) {
@@ -84,7 +84,7 @@ internal fun Editor(prefs: Preferences, face: Face, now: LocalDateTime, onClose:
                         (fadeOut(tween(160)) + scaleOut(spring(.94f, 550f), 1.045f))
                 }
             }) { page ->
-                PageLayer(dim = pages.targetState == 0 && page == pages.targetState) {
+                PageLayer {
                 when (page) {
                     2 -> Options(prefs, { settings = false }) { target ->
                         if (target in widgets) widget = target else navigate(target)
@@ -108,11 +108,11 @@ internal fun Editor(prefs: Preferences, face: Face, now: LocalDateTime, onClose:
                         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), Arrangement.SpaceBetween,
                             Alignment.CenterVertically) {
                             ChoiceIcon(false, onClose) { SubIcon(Icons.Rounded.Close, tr("取消", "Cancel", "キャンセル")) }
-                            Text(selected.title, color = ui.ink, fontWeight = FontWeight.Bold)
+                            UiText(selected.title, color = ui.ink, fontWeight = FontWeight.Bold)
                             ChoiceIcon(false, { settings = true }) { SubIcon(Icons.Rounded.Settings, tr("设置", "Settings", "設定")) }
                         }
                     }) { insets ->
-                        Column(Modifier.fillMaxSize().padding(insets).padding(bottom = 6.dp),
+                        Column(Modifier.fillMaxSize().padding(insets).navigationBottom().padding(bottom = 6.dp),
                             horizontalAlignment = Alignment.CenterHorizontally) {
                             HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth(),
                                 contentPadding = PaddingValues(horizontal = this@BoxWithConstraints.maxWidth * if (wide) .2f else .11f),
@@ -239,13 +239,14 @@ private fun StyleLibrary(prefs: Preferences, now: LocalDateTime, onClose: () -> 
     EdgePage(Modifier.fillMaxSize(), header = {
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             ChoiceIcon(false, onClose) { SubIcon(Icons.Rounded.Close, tr("返回", "Back", "戻る")) }
-            Text(tr("添加样式", "Add style", "スタイルを追加"), color = ui.ink, fontWeight = FontWeight.Bold)
+            UiText(tr("添加样式", "Add style", "スタイルを追加"), color = ui.ink, fontWeight = FontWeight.Bold)
             Spacer(Modifier.size(42.dp))
         }
     }) { insets ->
         LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp),
-            contentPadding = PaddingValues(top = insets.calculateTopPadding() + 8.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            item { Text(tr("从样式库中自由选择要加入预览廊的样式，已添加的样式会直接定位。",
+            contentPadding = PaddingValues(top = insets.calculateTopPadding() + 8.dp,
+                bottom = navigationSafeArea.asPaddingValues().calculateBottomPadding() + 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            item { UiText(tr("从样式库中自由选择要加入预览廊的样式，已添加的样式会直接定位。",
                 "Choose freely from the style library to add to the carousel; styles already added are located directly.",
                 "スタイルライブラリから自由に選んで追加できます。追加済みのスタイルはそのまま移動します。"), color = ui.note, fontSize = 13.sp)
             }
@@ -261,8 +262,8 @@ private fun StyleLibrary(prefs: Preferences, now: LocalDateTime, onClose: () -> 
                             }
                             Row(Modifier.fillMaxWidth().padding(top = 8.dp, start = 4.dp, end = 4.dp),
                                 Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                                Text(f.title, color = ui.ink, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-                                Text(if (added) tr("已添加", "Added", "追加済み") else tr("添加", "Add", "追加"), color = if (added) ui.note else ui.accent, fontSize = 13.sp)
+                                UiText(f.title, color = ui.ink, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                                UiText(if (added) tr("已添加", "Added", "追加済み") else tr("添加", "Add", "追加"), color = if (added) ui.note else ui.accent, fontSize = 13.sp)
                             }
                         }
                     }
@@ -285,7 +286,7 @@ internal fun AlbumEditor(prefs: Preferences, now: LocalDateTime, onClose: () -> 
         draft = draft.copy(live = clip, playLive = true)
     }
     val paused = LocalStatic.current
-    GlanceUi(prefs.appearance) {
+    GlentenUi(prefs.appearance) {
         CompositionLocalProvider(LocalStatic provides true) {
             BoxWithConstraints(Modifier.fillMaxSize().background(ui.background).clickable(
                 interactionSource = null, indication = null, onClick = {}).secondaryInsets()) {
@@ -294,7 +295,7 @@ internal fun AlbumEditor(prefs: Preferences, now: LocalDateTime, onClose: () -> 
                     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), Arrangement.SpaceBetween,
                         Alignment.CenterVertically) {
                         ChoiceIcon(false, onClose) { SubIcon(Icons.Rounded.Close, tr("取消修改", "Cancel changes", "変更をキャンセル")) }
-                        Text(tr("图片背景", "Photo background", "画像の背景"), color = ui.ink, fontWeight = FontWeight.Bold)
+                        UiText(tr("图片背景", "Photo background", "画像の背景"), color = ui.ink, fontWeight = FontWeight.Bold)
                         ChoiceIcon(true, { prefs.saveAlbum(draft); onClose() }, enabled = !busy) { SubIcon(Icons.Rounded.Check, tr("保存", "Save", "保存")) }
                     }
                 }) { insets ->
@@ -309,16 +310,16 @@ internal fun AlbumEditor(prefs: Preferences, now: LocalDateTime, onClose: () -> 
                     @Composable fun controls(modifier: Modifier) {
                         val scroll = rememberScrollState()
                         Column(modifier.padding(horizontal = 12.dp).graphicsLayer().verticalScroll(scroll)
-                            .then(if (wide) Modifier.padding(insets) else Modifier)
+                            .then(if (wide) Modifier.padding(insets) else Modifier).navigationBottom()
                             .padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(tr("图片", "Picture", "画像"), color = ui.accent)
+                            UiText(tr("图片", "Picture", "画像"), color = ui.accent)
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Choice(tr("选择图片或实况", "Photo or Motion Photo", "写真・モーションフォト"), true, enabled = !busy, click = pick)
                                 if (draft.photo.isNotBlank()) Choice(tr("默认图片", "Default photo", "標準画像"), enabled = !busy) {
                                     draft = draft.copy(photo = "", live = null, playLive = true)
                                 }
                             }
-                            if (busy) Text(tr("正在读取…", "Reading…", "読み込み中…"), color = ui.note)
+                            if (busy) UiText(tr("正在读取…", "Reading…", "読み込み中…"), color = ui.note)
                             else if (draft.photo.isNotBlank()) {
                                 if (draft.live != null) {
                                     Toggle(tr("播放实况", "Play motion", "モーションを再生"), draft.playLive) {
@@ -326,26 +327,26 @@ internal fun AlbumEditor(prefs: Preferences, now: LocalDateTime, onClose: () -> 
                                     }
                                     Choice(tr("取消配对", "Unpair video", "動画を解除")) { draft = draft.copy(live = null) }
                                 } else {
-                                    Text(tr("当前为静态照片。如实况视频单独保存，可手动配对。", "Still photo. You can pair a separate motion clip.", "静止画です。別の動画をペアにできます。"), color = ui.note, fontSize = 13.sp)
+                                    UiText(tr("当前为静态照片。如实况视频单独保存，可手动配对。", "Still photo. You can pair a separate motion clip.", "静止画です。別の動画をペアにできます。"), color = ui.note, fontSize = 13.sp)
                                     Choice(tr("配对实况视频", "Pair video", "動画をペアにする"), click = companion)
                                 }
                             }
-                            Text(tr("字体", "Font", "フォント"), color = ui.accent)
+                            UiText(tr("字体", "Font", "フォント"), color = ui.accent)
                             Letter.entries.forEach { font ->
                                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
                                     .background(if (font == draft.font) ui.selected else ui.surface)
                                     .clickable { draft = draft.copy(font = font) }.padding(12.dp),
                                     horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                     ChoiceMark(draft.font == font)
-                                    Text(font.title, color = ui.ink)
+                                    UiText(font.title, color = ui.ink)
                                     CompositionLocalProvider(LocalStyle provides LocalStyle.current.copy(font = font)) {
                                         Digits("9:41", ui.ink, Modifier.size(84.dp, 36.dp))
                                     }
                                 }
                             }
-                            Text(tr("颜色", "Color", "色"), color = ui.accent)
+                            UiText(tr("颜色", "Color", "色"), color = ui.accent)
                             ColorRow(tr("时钟颜色", "Clock color", "時計の色"), Color(draft.color), draft.color != 0xFFFFFFFF.toInt()) { colorEdit = true }
-                            Text(tr("位置", "Position", "位置"), color = ui.accent)
+                            UiText(tr("位置", "Position", "位置"), color = ui.accent)
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 AlbumPosition.entries.forEach { pos ->
                                     Choice(pos.title, pos == draft.position) { draft = draft.copy(position = pos) }
@@ -355,7 +356,7 @@ internal fun AlbumEditor(prefs: Preferences, now: LocalDateTime, onClose: () -> 
                         }
                     }
                     if (wide) Row(Modifier.fillMaxSize()) {
-                        preview(Modifier.weight(1.6f).fillMaxHeight().padding(insets))
+                        preview(Modifier.weight(1.6f).fillMaxHeight().padding(insets).navigationBottom())
                         controls(Modifier.weight(1f).fillMaxHeight())
                     } else Column(Modifier.fillMaxSize().padding(insets)) {
                         preview(Modifier.fillMaxWidth().heightIn(max = 210.dp))
@@ -408,12 +409,12 @@ private fun Customize(style: Style, now: LocalDateTime, wide: Boolean, update: (
         }
         @Composable fun choices(modifier: Modifier) {
             Column(modifier.padding(horizontal = 12.dp).graphicsLayer().verticalScroll(rememberScrollState())
-                .then(if (wide) Modifier.padding(insets) else Modifier).padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                .then(if (wide) Modifier.padding(insets) else Modifier).navigationBottom().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 when(tab) {
                     0 -> {
-                        Text(style.face.title, color = ui.ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        UiText(style.face.title, color = ui.ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                         if (style.face == Face.Video) {
-                            Text(if (busy) tr("正在检查视频…", "Checking clip…", "確認中…")
+                            UiText(if (busy) tr("正在检查视频…", "Checking clip…", "確認中…")
                                 else tr("小于 15 秒，静音循环播放", "Under 15 seconds, loops silently", "15秒未満・消音ループ"),
                                 color = ui.note, fontSize = 13.sp)
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -440,7 +441,7 @@ private fun Customize(style: Style, now: LocalDateTime, wide: Boolean, update: (
                         Choice(tr("重置为默认样式", "Reset to default style", "デフォルトに戻す")) { update(Style(style.face)) }
                     }
                     1 -> {
-                        Text(tr("配色", "Palette", "配色"), color = ui.ink)
+                        UiText(tr("配色", "Palette", "配色"), color = ui.ink)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             style.face.palettes.forEachIndexed { i, scheme ->
                                 Box(Modifier.size(43.dp).clip(CircleShape).background(scheme.bg).border(
@@ -448,11 +449,11 @@ private fun Customize(style: Style, now: LocalDateTime, wide: Boolean, update: (
                                     if (style.palette == i) ui.ink else ui.note, CircleShape)
                                     .clickable { update(style.copy(palette = i, customBg = null, customInk = null, customAccent = null)) },
                                     contentAlignment = Alignment.Center) {
-                                    Text("12", color = scheme.fg, fontWeight = FontWeight.Black)
+                                    UiText("12", color = scheme.fg, fontWeight = FontWeight.Black)
                                 }
                             }
                         }
-                        Text(tr("自定义颜色", "Custom colors", "カスタムカラー"), color = ui.note, fontSize = 13.sp)
+                        UiText(tr("自定义颜色", "Custom colors", "カスタムカラー"), color = ui.note, fontSize = 13.sp)
                         ColorRow(tr("背景", "Background", "背景"), style.colors.bg, style.customBg != null) { colorEdit = "bg" to style.colors.bg }
                         ColorRow(tr("文字", "Text", "文字"), style.colors.fg, style.customInk != null) { colorEdit = "fg" to style.colors.fg }
                         ColorRow(tr("强调色", "Accent", "アクセント"), style.colors.accent, style.customAccent != null) { colorEdit = "accent" to style.colors.accent }
@@ -466,7 +467,7 @@ private fun Customize(style: Style, now: LocalDateTime, wide: Boolean, update: (
                             horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             val ink = ui.ink
                             ChoiceMark(style.font == font)
-                            Text(font.title, color = ink)
+                            UiText(font.title, color = ink)
                             CompositionLocalProvider(LocalStyle provides style.copy(font = font)) {
                                 Digits("9:41", ink, Modifier.size(84.dp, 36.dp))
                             }
@@ -511,7 +512,7 @@ private fun Customize(style: Style, now: LocalDateTime, wide: Boolean, update: (
             }
         }
         if (wide) Row(Modifier.fillMaxSize()) {
-            preview(Modifier.weight(1.6f).fillMaxHeight().padding(insets))
+            preview(Modifier.weight(1.6f).fillMaxHeight().padding(insets).navigationBottom())
             key(tab) { choices(Modifier.weight(1f).fillMaxHeight()) }
         } else Column(Modifier.fillMaxSize().padding(insets)) {
             preview(Modifier.fillMaxWidth().heightIn(max = 210.dp))
@@ -547,8 +548,8 @@ private fun ColorRow(label: String, color: Color, custom: Boolean, onClick: () -
         .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(label, color = ui.ink, fontSize = 16.sp)
-            if (custom) Text(tr("已自定义", "Customized", "カスタム済み"), color = ui.accent, fontSize = 12.sp)
+            UiText(label, color = ui.ink, fontSize = 16.sp)
+            if (custom) UiText(tr("已自定义", "Customized", "カスタム済み"), color = ui.accent, fontSize = 12.sp)
         }
         Box(Modifier.size(34.dp).clip(CircleShape).background(color)
             .border(1.dp, ui.ink.copy(.35f), CircleShape))
@@ -601,7 +602,7 @@ private fun ColorPickerDialog(title: String, initial: Color, onDismiss: () -> Un
 @Composable
 private fun ColorPreview(color: Color) {
     Box(Modifier.fillMaxWidth().height(30.dp).clip(RoundedCornerShape(15.dp)).background(color)
-        .border(1.dp, Color.White.copy(.22f), RoundedCornerShape(15.dp)))
+        .border(1.dp, ui.ink.copy(.22f), RoundedCornerShape(15.dp)))
 }
 
 @Composable
@@ -664,7 +665,7 @@ private fun Swatches(selected: Color, onPick: (Color) -> Unit) {
         colorSwatches.forEach { swatch ->
             val active = swatch.toArgb() == selected.toArgb()
             Box(Modifier.size(26.dp).clip(CircleShape).background(swatch)
-                .border(if (active) 2.dp else 1.dp, if (active) Color.White else Color.White.copy(.28f), CircleShape)
+                .border(if (active) 2.dp else 1.dp, ui.ink.copy(if (active) 1f else .28f), CircleShape)
                 .clickable { onPick(swatch) })
         }
     }
@@ -674,7 +675,7 @@ private fun Swatches(selected: Color, onPick: (Color) -> Unit) {
 private fun Toggle(label: String, on: Boolean, change: () -> Unit) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(ui.surface)
         .clickable(onClick = change).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f), color = ui.ink)
+        UiText(label, Modifier.weight(1f), color = ui.ink)
         ChoiceSwitch(on, change)
     }
 }

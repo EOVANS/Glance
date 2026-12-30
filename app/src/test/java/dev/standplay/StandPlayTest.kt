@@ -2,12 +2,39 @@ package dev.standplay
 
 import android.media.session.PlaybackState.*
 import android.os.BatteryManager
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
 import org.junit.Assert.*
 import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalDateTime
 
 class StandPlayTest {
+    @Test fun ordinaryTextLeavesCjkToTheSystem() {
+        val value = "设置 Glenten 1.5・かな カナ 한국어 𠀀"
+        val text = interfaceText(value)
+        assertEquals(value, text.text)
+        assertEquals(listOf("Glenten 1.5"), text.spanStyles.map {
+            assertEquals(LatinUiFont, it.item.fontFamily)
+            value.substring(it.start, it.end).trim()
+        }.filter { it.isNotEmpty() })
+        assertEquals(FontFamily.Default, inputFont("Welcome 欢迎"))
+        assertEquals(FontFamily.Default, inputFont("한글"))
+        assertEquals(LatinUiFont, inputFont("Brooklyn 777"))
+    }
+
+    @Test fun primaryActionsUseContrastingInk() {
+        assertEquals(Color.White, Color(0xFF007851).contrastingInk())
+        assertEquals(Color.Black, Color(0xFF86E4BD).contrastingInk())
+    }
+
+    @Test fun gallerySweepStartsBelowScreenAndClearsBothTopCorners() {
+        val positions = (0..100).map { galleryFront(it / 100f) }
+        assertTrue(positions.first() > 1f)
+        assertTrue(positions.last() + .22f * .6f * .6f < -.1f)
+        assertTrue(positions.zipWithNext().all { (a, b) -> a > b })
+    }
+
     @Test fun dialKeepsSecondsOnFirstFrame() {
         val now = LocalDateTime.of(2026, 12, 29, 15, 25, 54, 500_000_000)
         val hands = dialHands(now)
@@ -230,6 +257,10 @@ class StandPlayTest {
         val fonts = filterLicenses(catalog, ProjectGroup.Fonts, "")
         assertTrue(fonts.isNotEmpty() && fonts.all { it.group == ProjectGroup.Fonts })
         assertTrue(fonts.any { it.name == "Google Sans Flex" })
+        val own = filterLicenses(catalog, ProjectGroup.App, "")
+        assertTrue(own.any { it.name == "Glenten" && it.license == "MIT License" })
+        assertEquals("https://github.com/EOVANS/Glenten", own.single().link)
+        assertEquals("https://api.github.com/repos/EOVANS/Glenten/releases/latest", LATEST_RELEASE_URL)
         val compose = filterLicenses(catalog, ProjectGroup.All, "  COMPOSE ")
         assertTrue(compose.any { it.name == "AndroidX / Jetpack Compose" })
         val apache = filterLicenses(catalog, ProjectGroup.Libraries, "apache 2.0")
@@ -237,6 +268,28 @@ class StandPlayTest {
         assertTrue(filterLicenses(catalog, ProjectGroup.All, "zzz-not-found").isEmpty())
         assertEquals(catalog.count { it.group == ProjectGroup.Data },
             filterLicenses(catalog, ProjectGroup.Data, "").size)
+    }
+
+    @Test fun swipeUpOpensSelectedWidget() {
+        val clock = Screen(Page.Clock, Face.Digital)
+        val album = Screen(Page.Album, Face.Digital)
+        assertEquals(Screen(Page.Stocks, Face.Digital, Page.Clock), swipeNeighbor(clock, false, false, upWidget = Page.Stocks))
+        assertEquals(Screen(Page.Recorder, Face.Digital, Page.Album), swipeNeighbor(album, false, false, upWidget = Page.Recorder))
+        assertEquals(clock, swipeNeighbor(Screen(Page.Stocks, Face.Digital, Page.Clock), false, true))
+        val backFromWidget = swipeNeighbor(Screen(Page.Recorder, Face.Digital, Page.Album), false, true)
+        assertEquals(Page.Album, backFromWidget?.page)
+        assertEquals(Face.Digital, backFromWidget?.face)
+        assertEquals(Page.Weather, swipeNeighbor(clock, false, false)?.page)
+        assertEquals(Page.Music, swipeNeighbor(clock, false, true)?.page)
+    }
+
+    @Test fun updateVersionComparison() {
+        assertTrue(isNewerVersion("v1.5", "1.4.1"))
+        assertTrue(isNewerVersion("v1.4.1", "1.4"))
+        assertFalse(isNewerVersion("1.4.1", "1.4.1"))
+        assertFalse(isNewerVersion("1.4", "1.4.1"))
+        assertTrue(isNewerVersion("1.10", "1.9.9"))
+        assertFalse(isNewerVersion("bad", "1.4"))
     }
 
     @Test fun swipeNavigation() {

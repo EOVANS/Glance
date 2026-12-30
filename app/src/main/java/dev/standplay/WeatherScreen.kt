@@ -213,7 +213,7 @@ internal fun WeatherGallery(close: () -> Unit) {
                 SubIcon(sky.icon(day), null, Modifier.size(58.dp), tint = Color.White)
                 Label((if (day) tr("白天 · ", "Day · ", "昼 · ") else tr("夜晚 · ", "Night · ", "夜 · ")) + sky.title, 28.dp, Color.White)
             }
-            Row(Modifier.align(Alignment.BottomCenter).horizontalScroll(rememberScrollState()).padding(12.dp),
+            Row(Modifier.align(Alignment.BottomCenter).navigationBottom().horizontalScroll(rememberScrollState()).padding(12.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Sky.entries.filter { it != Sky.Unknown }.forEach { item ->
                     Choice(item.title, primary = item == sky) { sky = item }

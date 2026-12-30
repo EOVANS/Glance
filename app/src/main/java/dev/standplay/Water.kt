@@ -78,7 +78,7 @@ internal fun Water(wide: Boolean, s: Dp, ink: Color, day: LocalDate) {
             onConfirm = { dialog = "" },
             onDismiss = { dialog = "" },
         ) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp),
+            Column(Modifier.fillMaxWidth().padding(vertical = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 repeat(7) {
                     val date = day.minusDays(it.toLong())

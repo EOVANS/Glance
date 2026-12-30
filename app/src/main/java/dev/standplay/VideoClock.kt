@@ -13,7 +13,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -126,7 +125,7 @@ internal fun MovieBackground(clip: MotionClip, playing: Boolean, poster: Boolean
                 onRelease = { it.stopMovie() }, update = {})
         }
         if (failed) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-            Text(tr("无法播放，请重新选择文件", "Can’t play this file. Choose another.", "ファイルを選び直してください"),
+            UiText(tr("无法播放，请重新选择文件", "Can’t play this file. Choose another.", "ファイルを選び直してください"),
                 Modifier.padding(16.dp).background(Color.Black.copy(.65f), RoundedCornerShape(20.dp)).padding(12.dp),
                 color = Color.White, fontSize = 13.sp)
         }
@@ -154,7 +153,7 @@ internal fun VideoClock(now: LocalDateTime, style: Style) {
             GlassTime(style.clock(now, true), colors.fg, layer,
                 Modifier.width(minOf(this@BoxWithConstraints.maxWidth*.88f, d*1.36f)).height(d*.36f))
             if (clip == null) {
-                Text(tr("长按表盘，在「自定义」中导入视频", "Long-press, then choose Customize to import a video", "長押ししてカスタマイズから動画を選択"),
+                UiText(tr("长按表盘，在「自定义」中导入视频", "Long-press, then choose Customize to import a video", "長押ししてカスタマイズから動画を選択"),
                     Modifier.padding(top = 8.dp).background(Color.Black.copy(.36f), RoundedCornerShape(24.dp))
                         .padding(horizontal = 16.dp, vertical = 8.dp), color = Color.White, fontSize = 13.sp)
             }
